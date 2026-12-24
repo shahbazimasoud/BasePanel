@@ -370,7 +370,7 @@ export async function verifyUpdateChannelCredentials(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const authHeaders: Record<string, string> = {
-    'User-Agent': 'NetTopology-UpdateEngine/2.0',
+    'User-Agent': 'BasePanel-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3+json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
@@ -498,7 +498,14 @@ function readInstallerProvisionedKey(projectRoot: string): { token: string; rawU
  *   4. Unauthenticated default (works only if upstream is public)
  */
 export async function resolveActiveUpdateChannel(projectRoot: string): Promise<ResolvedUpdateChannel> {
-  const fallbackParsed = parseUpstreamUrl(DEFAULT_UPSTREAM_ORIGIN)!;
+  const envRepo = (process.env.GITHUB_REPO || '').trim();
+  const envBranchRaw = (process.env.GITHUB_BRANCH || '').trim();
+  const envBranch =
+    envBranchRaw && !envBranchRaw.startsWith('-') && !envBranchRaw.includes('..') && /^[A-Za-z0-9._/-]+$/.test(envBranchRaw)
+      ? envBranchRaw
+      : DEFAULT_BRANCH;
+  const fallbackParsed =
+    (envRepo ? parseUpstreamUrl(envRepo) : null) || parseUpstreamUrl(DEFAULT_UPSTREAM_ORIGIN)!;
 
   // 1. Check encrypted DB record
   try {
@@ -580,7 +587,7 @@ export async function resolveActiveUpdateChannel(projectRoot: string): Promise<R
       owner: fallbackParsed.owner,
       repo: fallbackParsed.repo,
       cleanHttpsUrl: fallbackParsed.cleanHttpsUrl,
-      branch: DEFAULT_BRANCH,
+      branch: fallbackParsed.branch || envBranch,
       token: legacyEnvToken,
       keyFingerprint: computeKeyFingerprint(legacyEnvToken),
       configuredAt: null,
@@ -597,7 +604,7 @@ export async function resolveActiveUpdateChannel(projectRoot: string): Promise<R
     owner: fallbackParsed.owner,
     repo: fallbackParsed.repo,
     cleanHttpsUrl: fallbackParsed.cleanHttpsUrl,
-    branch: DEFAULT_BRANCH,
+    branch: fallbackParsed.branch || envBranch,
     token: '',
     keyFingerprint: null,
     configuredAt: null,
@@ -793,13 +800,13 @@ export async function fetchRemoteReleaseMetadata(
   const ts = Date.now();
 
   const jsonHeaders: Record<string, string> = {
-    'User-Agent': 'NetTopology-UpdateEngine/2.0',
+    'User-Agent': 'BasePanel-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3+json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
   };
   const rawApiHeaders: Record<string, string> = {
-    'User-Agent': 'NetTopology-UpdateEngine/2.0',
+    'User-Agent': 'BasePanel-UpdateEngine/2.0',
     'Accept': 'application/vnd.github.v3.raw',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
