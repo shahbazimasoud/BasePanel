@@ -72,6 +72,9 @@ function getPort(): number {
 const PORT = getPort();
 const HOST = process.env.HOST || '0.0.0.0';
 const GITHUB_REPO = process.env.GITHUB_REPO || 'shahbazimasoud/BasePanel';
+const GITHUB_BRANCH = /^[A-Za-z0-9._/-]+$/.test((process.env.GITHUB_BRANCH || '').trim())
+  ? (process.env.GITHUB_BRANCH || '').trim()
+  : 'master';
 const GZIP_MIN_BYTES = 1024;
 
 function executeShell(command: string, cwd: string, timeoutMs = 120000): Promise<{ stdout: string; stderr: string }> {
@@ -229,6 +232,7 @@ async function startServer() {
           latestVersion: APP_VERSION,
           hasUpdate: false,
           repo: GITHUB_REPO,
+          branch: GITHUB_BRANCH,
         });
       }
       const data: any = await resp.json();
@@ -241,6 +245,7 @@ async function startServer() {
         releaseNotes: data?.body || '',
         releaseUrl: data?.html_url || '',
         repo: GITHUB_REPO,
+        branch: GITHUB_BRANCH,
       });
     } catch {
       return res.json({
@@ -249,6 +254,7 @@ async function startServer() {
         latestVersion: APP_VERSION,
         hasUpdate: false,
         repo: GITHUB_REPO,
+        branch: GITHUB_BRANCH,
       });
     }
   });
@@ -258,8 +264,12 @@ async function startServer() {
     if (!admin) return res.status(403).json({ success: false, error: 'Super Admin required' });
     const logs: string[] = [];
     try {
-      logs.push('Starting BasePanel update...');
-      await executeShell('git pull --ff-only', projectRoot, 60000);
+      logs.push(`Starting BasePanel update from branch ${GITHUB_BRANCH}...`);
+      await executeShell(
+        `git fetch origin ${GITHUB_BRANCH} && git checkout ${GITHUB_BRANCH} && git pull --ff-only origin ${GITHUB_BRANCH}`,
+        projectRoot,
+        60000
+      );
       logs.push('Repository updated.');
       await executeShell('npm install --no-audit --no-fund', projectRoot, 180000);
       logs.push('Dependencies updated.');

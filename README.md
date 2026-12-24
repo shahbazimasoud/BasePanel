@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/ins
 
 یا به صورت دستی:
 ```bash
-git clone https://github.com/shahbazimasoud/BasePanel.git
+git clone -b master https://github.com/shahbazimasoud/BasePanel.git
 cd BasePanel
 npm install
 npm run build

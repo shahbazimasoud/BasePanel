@@ -12,7 +12,7 @@ import {
 // Default internal upstream coordinate (used ONLY when installer supplies a key without an explicit URL).
 // Never surfaced in UI, logs, API responses, or error messages.
 const DEFAULT_UPSTREAM_ORIGIN = Buffer.from(
-  'aHR0cHM6Ly9naXRodWIuY29tL3NoYWhiYXppbWFzb3VkL05ldC1NYW5hZ2VtZW50',
+  'aHR0cHM6Ly9naXRodWIuY29tL3NoYWhiYXppbWFzb3VkL0Jhc2VQYW5lbA==',
   'base64'
 ).toString('utf8');
 
@@ -104,7 +104,7 @@ export function sanitizeUpdateText(input: string, secrets: Array<string | null |
   out = out.replace(/github_pat_[A-Za-z0-9_]+/g, '[REDACTED]');
   out = out.replace(/gh[pousr]_[A-Za-z0-9_]+/g, '[REDACTED]');
   out = out.replace(/AUTHORIZATION:\s*(basic|bearer|token)\s+[A-Za-z0-9+/=_.-]+/gi, 'AUTHORIZATION: [REDACTED]');
-  out = out.replace(/shahbazimasoud\/Net-Management(\.git)?/gi, 'release-channel');
+  out = out.replace(/shahbazimasoud\/(Net-Management|BasePanel)(\.git)?/gi, 'release-channel');
   out = out.replace(/shahbazimasoud/gi, 'release-channel');
   out = out.replace(/\bGitHub\b/gi, 'Release Server');
   return out;
