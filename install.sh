@@ -101,11 +101,36 @@ prompt_read() {
 # ------------------------------------------------------------------------------
 # APT / DPKG Safety Guards (Prevents locks & unrelated kernel removal failures)
 # ------------------------------------------------------------------------------
+GRUB_POSTRM_ORIG="/etc/kernel/postrm.d/zz-update-grub"
+GRUB_POSTRM_BACKUP="/root/.basepanel-zz-update-grub.bak"
+
+restore_grub_postrm() {
+  if [ -f "$GRUB_POSTRM_BACKUP" ] && [ ! -e "$GRUB_POSTRM_ORIG" ]; then
+    mv -f "$GRUB_POSTRM_BACKUP" "$GRUB_POSTRM_ORIG" 2>/dev/null || true
+    log_info "Restored ${GRUB_POSTRM_ORIG}."
+  fi
+}
+
 cleanup_apt_timers() {
+  restore_grub_postrm
   systemctl start apt-daily.timer 2>/dev/null || true
   systemctl start apt-daily-upgrade.timer 2>/dev/null || true
 }
-trap cleanup_apt_timers EXIT
+trap cleanup_apt_timers EXIT INT TERM
+
+# Run apt/dpkg with a sanitized root environment (prevents polluted EUID/SUDO vars
+# from causing "grub-mkconfig: You must run this as root" inside postrm hooks)
+run_clean_root_apt() {
+  env -i \
+    HOME=/root \
+    USER=root \
+    LOGNAME=root \
+    PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    TERM="${TERM:-xterm}" \
+    LANG="${LANG:-C.UTF-8}" \
+    DEBIAN_FRONTEND=noninteractive \
+    "$@"
+}
 
 wait_for_dpkg_lock() {
   local waited=0
@@ -128,7 +153,7 @@ safe_apt_update() {
   wait_for_dpkg_lock
   local retries=3
   local count=0
-  until DEBIAN_FRONTEND=noninteractive apt-get update -y; do
+  until run_clean_root_apt apt-get update -y; do
     count=$((count + 1))
     if [ "$count" -ge "$retries" ]; then
       log_warning "apt-get update completed with warnings; continuing with existing package index."
@@ -157,8 +182,12 @@ safe_apt_install() {
   local retries=2
   local count=0
   local apt_log="/tmp/basepanel_apt.log"
+  local running_kernel
+  running_kernel="$(uname -r 2>/dev/null || true)"
+  local grub_bypass_attempted=false
+
   while true; do
-    if DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    if run_clean_root_apt apt-get install -y \
       --no-install-recommends \
       -o Dpkg::Options::="--force-confdef" \
       -o Dpkg::Options::="--force-confold" \
@@ -166,16 +195,42 @@ safe_apt_install() {
       rm -f "$apt_log"
       return 0
     fi
-    count=$((count + 1))
-    if grep -qE "linux-image-|zz-update-grub|grub-mkconfig" "$apt_log" 2>/dev/null; then
-      log_warning "Detected a pre-existing broken kernel package in dpkg/apt blocking installation!"
-      log_warning "This is unrelated to BasePanel. To fix your system's kernel queue, run as root:"
-      echo -e "  ${YELLOW}sudo dpkg --configure -a${NC}"
-      echo -e "  ${YELLOW}sudo apt-mark hold \$(dpkg -l 'linux-image-*' | awk '/^[ihr]/{print \$2}')${NC}"
-      echo -e "  ${YELLOW}sudo apt-get -f install${NC}"
-      rm -f "$apt_log"
-      return 1
+
+    # If a pre-existing NON-RUNNING kernel removal is stuck specifically on
+    # zz-update-grub ("grub-mkconfig: You must run this as root"), temporarily
+    # move zz-update-grub aside for this dpkg run, restore it immediately, and retry.
+    if [ "$grub_bypass_attempted" = "false" ] \
+      && grep -qE "zz-update-grub|grub-mkconfig: You must run this as root" "$apt_log" 2>/dev/null \
+      && [ -f "$GRUB_POSTRM_ORIG" ] \
+      && [ "$(id -u)" -eq 0 ]; then
+      if [ -n "$running_kernel" ] && grep -q "Removing linux-image-${running_kernel}" "$apt_log" 2>/dev/null; then
+        log_error "Refusing to bypass grub postrm for the currently running kernel (${running_kernel})."
+        rm -f "$apt_log"
+        return 1
+      fi
+
+      grub_bypass_attempted=true
+      log_warning "Detected a stuck non-running kernel removal failing on zz-update-grub/grub-mkconfig."
+      log_warning "Temporarily bypassing ${GRUB_POSTRM_ORIG} to clear the queue and install BasePanel packages..."
+      mv -f "$GRUB_POSTRM_ORIG" "$GRUB_POSTRM_BACKUP"
+
+      run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+      if run_clean_root_apt apt-get install -y \
+        --no-install-recommends \
+        -o Dpkg::Options::="--force-confdef" \
+        -o Dpkg::Options::="--force-confold" \
+        "${missing[@]}" 2>&1 | tee "$apt_log"; then
+        restore_grub_postrm
+        log_info "Running update-grub best-effort after restoring postrm hook..."
+        run_clean_root_apt update-grub >/dev/null 2>&1 || log_warning "update-grub reported a notice; BasePanel packages installed successfully."
+        rm -f "$apt_log"
+        return 0
+      fi
+
+      restore_grub_postrm
     fi
+
+    count=$((count + 1))
     if [ "$count" -ge "$retries" ]; then
       log_error "apt-get install failed for: ${missing[*]}"
       rm -f "$apt_log"
@@ -364,7 +419,7 @@ if command -v apt-get >/dev/null 2>&1; then
   # Attempt to finalize any interrupted installs without triggering unrelated removals
   if dpkg --audit 2>/dev/null | grep -q .; then
     log_warning "Found partially configured dpkg packages; attempting dpkg --configure -a..."
-    DEBIAN_FRONTEND=noninteractive dpkg --configure -a 2>/dev/null || log_warning "dpkg --configure -a reported warnings; continuing..."
+    run_clean_root_apt dpkg --configure -a 2>/dev/null || log_warning "dpkg --configure -a reported warnings; continuing..."
   fi
 
   safe_apt_update
