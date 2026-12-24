@@ -48,7 +48,7 @@ is_root() {
 if ! is_root; then
   log_error "This installer must be run directly as root (UID 0)."
   echo -e "${YELLOW}Usage:${NC} sudo bash install.sh"
-  echo -e "${YELLOW}Or:${NC}    curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/main/install.sh | sudo bash"
+  echo -e "${YELLOW}Or:${NC}    curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/install.sh | sudo bash"
   exit 1
 fi
 

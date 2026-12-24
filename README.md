@@ -12,7 +12,7 @@
 
 ## نصب سریع (Ubuntu / Debian)
 ```bash
-curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/install.sh | sudo bash
 ```
 
 یا به صورت دستی:
