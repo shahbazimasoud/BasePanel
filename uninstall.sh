@@ -3,7 +3,7 @@ set -euo pipefail
 SERVICE_NAME="basepanel"
 INSTALL_DIR="${BASEPANEL_DIR:-/opt/basepanel}"
 
-if [ "$(id -u)" -ne 0 ] || [ "${EUID:-$(id -u)}" -ne 0 ]; then
+if [ "${EUID:-}" != "0" ] && [ "$(id -u 2>/dev/null || true)" != "0" ]; then
   echo "Please run as root (sudo bash uninstall.sh)"
   exit 1
 fi

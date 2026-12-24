@@ -33,7 +33,19 @@ log_error()   { echo -e "${RED}[ERROR]${NC} $1"; }
 # ------------------------------------------------------------------------------
 # Strict Root Privilege Verification
 # ------------------------------------------------------------------------------
-if [ "$(id -u)" -ne 0 ] || [ "${EUID:-$(id -u)}" -ne 0 ]; then
+is_root() {
+  if [ "${EUID:-}" = "0" ]; then
+    return 0
+  fi
+  local uid_val
+  uid_val="$(id -u 2>/dev/null || true)"
+  case "$uid_val" in
+    0) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+if ! is_root; then
   log_error "This installer must be run directly as root (UID 0)."
   echo -e "${YELLOW}Usage:${NC} sudo bash install.sh"
   echo -e "${YELLOW}Or:${NC}    curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/main/install.sh | sudo bash"
@@ -125,6 +137,7 @@ run_clean_root_apt() {
     HOME=/root \
     USER=root \
     LOGNAME=root \
+    EUID=0 \
     PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     TERM="${TERM:-xterm}" \
     LANG="${LANG:-C.UTF-8}" \
@@ -202,7 +215,7 @@ safe_apt_install() {
     if [ "$grub_bypass_attempted" = "false" ] \
       && grep -qE "zz-update-grub|grub-mkconfig: You must run this as root" "$apt_log" 2>/dev/null \
       && [ -f "$GRUB_POSTRM_ORIG" ] \
-      && [ "$(id -u)" -eq 0 ]; then
+      && is_root; then
       if [ -n "$running_kernel" ] && grep -q "Removing linux-image-${running_kernel}" "$apt_log" 2>/dev/null; then
         log_error "Refusing to bypass grub postrm for the currently running kernel (${running_kernel})."
         rm -f "$apt_log"
