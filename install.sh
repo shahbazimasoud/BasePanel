@@ -8,6 +8,7 @@ set -euo pipefail
 
 PANEL_VERSION="1.0.0"
 REPO_URL="${BASEPANEL_REPO_URL:-https://github.com/shahbazimasoud/BasePanel.git}"
+REPO_BRANCH="${BASEPANEL_BRANCH:-master}"
 SERVICE_NAME="basepanel"
 DEFAULT_INSTALL_DIR="${BASEPANEL_DIR:-/opt/basepanel}"
 
@@ -481,7 +482,7 @@ if command -v apt-get >/dev/null 2>&1; then
 
   safe_apt_update
 
-  PKGS=(curl git ca-certificates gnupg openssl postgresql postgresql-contrib postgresql-client)
+  PKGS=(curl git ca-certificates gnupg openssl ssl-cert postgresql-client-common postgresql-common postgresql postgresql-contrib postgresql-client)
   if [ "$USE_SSL" = "true" ]; then
     PKGS+=(nginx)
   fi
@@ -534,10 +535,11 @@ log_success "Node.js $(node -v) ready."
 log_step "Fetching BasePanel repository into ${INSTALL_DIR}..."
 if [ -d "${INSTALL_DIR}/.git" ]; then
   git -C "${INSTALL_DIR}" fetch --all --prune || true
-  git -C "${INSTALL_DIR}" pull --ff-only || log_warning "Could not fast-forward git repo; keeping existing files."
+  git -C "${INSTALL_DIR}" checkout "${REPO_BRANCH}" 2>/dev/null || true
+  git -C "${INSTALL_DIR}" pull --ff-only origin "${REPO_BRANCH}" || log_warning "Could not fast-forward git repo; keeping existing files."
 else
   mkdir -p "$(dirname "${INSTALL_DIR}")"
-  git clone "${REPO_URL}" "${INSTALL_DIR}"
+  git clone -b "${REPO_BRANCH}" "${REPO_URL}" "${INSTALL_DIR}"
 fi
 
 # ------------------------------------------------------------------------------
