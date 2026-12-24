@@ -116,6 +116,7 @@ prompt_read() {
 # ------------------------------------------------------------------------------
 GRUB_POSTRM_ORIG="/etc/kernel/postrm.d/zz-update-grub"
 GRUB_POSTRM_BACKUP="/root/.basepanel-zz-update-grub.bak"
+UNLOCKED_SYSDIRS=()
 
 restore_grub_postrm() {
   if [ -f "$GRUB_POSTRM_BACKUP" ] && [ ! -e "$GRUB_POSTRM_ORIG" ]; then
@@ -124,21 +125,31 @@ restore_grub_postrm() {
   fi
 }
 
+restore_sysdir_immutable() {
+  if [ "${#UNLOCKED_SYSDIRS[@]}" -gt 0 ] && command -v chattr >/dev/null 2>&1; then
+    local dir
+    for dir in "${UNLOCKED_SYSDIRS[@]}"; do
+      chattr +i "$dir" 2>/dev/null || true
+      log_info "Restored immutable flag (+i) on ${dir}."
+    done
+    UNLOCKED_SYSDIRS=()
+  fi
+}
+
 cleanup_apt_timers() {
+  restore_sysdir_immutable
   restore_grub_postrm
   systemctl start apt-daily.timer 2>/dev/null || true
   systemctl start apt-daily-upgrade.timer 2>/dev/null || true
 }
 trap cleanup_apt_timers EXIT INT TERM
 
-# Run apt/dpkg with a sanitized root environment (prevents polluted EUID/SUDO vars
-# from causing "grub-mkconfig: You must run this as root" inside postrm hooks)
+# Run apt/dpkg with clean root environment variables
 run_clean_root_apt() {
-  env -i \
+  env \
     HOME=/root \
     USER=root \
     LOGNAME=root \
-    EUID=0 \
     PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     TERM="${TERM:-xterm}" \
     LANG="${LANG:-C.UTF-8}" \
@@ -292,17 +303,82 @@ safe_apt_install() {
     if grep -qE "Operation not permitted" "$apt_log" 2>/dev/null \
       && grep -qE "/usr/(s?bin|lib)" "$apt_log" 2>/dev/null; then
       log_error "The OS blocked dpkg from writing to /usr/bin or /usr/sbin (Operation not permitted)."
-      echo -e "${YELLOW}This is a server-level restriction (not an installer bug). Common causes:${NC}"
-      echo -e "  1. Immutable flag set on /usr/bin or /usr/sbin (check with: lsattr -d /usr/bin /usr/sbin)"
-      echo -e "  2. Hardening/EDR/AppArmor/container policy blocking changes to system binaries"
-      echo -e "${YELLOW}Diagnostics to run as root:${NC}"
-      echo -e "  lsattr -d /usr/bin /usr/sbin /usr/local/bin"
-      echo -e "  mount | head -n 10"
-      echo -e "  ls -la /usr/bin/id"
+      echo -e "${YELLOW}This is a server-level OS restriction (NOT a GitHub token or BasePanel license check).${NC}"
+
+      local lsattr_bin=""
       if command -v lsattr >/dev/null 2>&1; then
-        log_info "Current directory attributes:"
-        lsattr -d /usr/bin /usr/sbin 2>/dev/null || true
+        lsattr_bin="$(command -v lsattr)"
+      elif [ -x /usr/bin/lsattr ]; then
+        lsattr_bin="/usr/bin/lsattr"
       fi
+
+      local immutable_dirs=()
+      if [ -n "$lsattr_bin" ]; then
+        log_info "Directory attributes:"
+        "$lsattr_bin" -d /usr/bin /usr/sbin /usr/local/bin 2>&1 || true
+        while IFS= read -r imm_dir; do
+          [ -n "$imm_dir" ] && immutable_dirs+=("$imm_dir")
+        done < <("$lsattr_bin" -d /usr/bin /usr/sbin /usr/local/bin 2>/dev/null | awk '$1 ~ /i/ {print $2}')
+      else
+        log_warning "lsattr command is not available on this server."
+      fi
+
+      log_info "id binary & root mount check:"
+      ls -la /usr/bin/id 2>&1 || true
+      mount | grep -E ' on / | on /usr ' 2>&1 || true
+
+      if [ "${#immutable_dirs[@]}" -gt 0 ] && command -v chattr >/dev/null 2>&1; then
+        local do_unlock="n"
+        if [ "${ALLOW_UNLOCK_SYSDIRS:-false}" = "true" ]; then
+          do_unlock="y"
+        elif has_usable_tty || [ -t 0 ]; then
+          echo ""
+          log_warning "Detected immutable flag (+i) on: ${immutable_dirs[*]}"
+          prompt_read "${BOLD}Temporarily unlock (+i -> -i), install packages, and restore +i afterwards? (y/N): ${NC}" UNLOCK_CONFIRM "n"
+          case "$(printf '%s' "$UNLOCK_CONFIRM" | tr '[:upper:]' '[:lower:]')" in
+            y|yes) do_unlock="y" ;;
+            *)     do_unlock="n" ;;
+          esac
+        fi
+
+        if [ "$do_unlock" = "y" ]; then
+          local unlocked_any=false
+          local d
+          for d in "${immutable_dirs[@]}"; do
+            if chattr -i "$d" 2>/dev/null; then
+              UNLOCKED_SYSDIRS+=("$d")
+              unlocked_any=true
+              log_info "Temporarily removed immutable flag from ${d}."
+            else
+              log_error "Failed to remove immutable flag from ${d}."
+            fi
+          done
+
+          if [ "$unlocked_any" = "true" ]; then
+            local install_ok=false
+            run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+            apt_run_with_flags install -f >/dev/null 2>&1 || true
+            if apt_run_with_flags install "${missing[@]}" 2>&1 | tee "$apt_log"; then
+              install_ok=true
+            fi
+            restore_sysdir_immutable
+            if [ "$install_ok" = "true" ]; then
+              rm -f "$apt_log"
+              return 0
+            fi
+          else
+            restore_sysdir_immutable
+          fi
+        else
+          echo -e "${YELLOW}To unlock manually (only if authorized on this server), run:${NC}"
+          echo -e "  chattr -i ${immutable_dirs[*]}"
+          echo -e "${YELLOW}Or re-run with:${NC}"
+          echo -e "  curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/install.sh | sudo ALLOW_UNLOCK_SYSDIRS=true bash"
+        fi
+      else
+        echo -e "${YELLOW}If no 'i' flag is shown above, check AppArmor/SELinux/EDR/VPS hardening or run inside a clean Ubuntu container/VM.${NC}"
+      fi
+
       rm -f "$apt_log"
       return 2
     fi
