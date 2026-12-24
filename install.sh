@@ -8,6 +8,7 @@ set -euo pipefail
 
 PANEL_VERSION="1.0.0"
 REPO_URL="${BASEPANEL_REPO_URL:-https://github.com/shahbazimasoud/BasePanel.git}"
+REPO_BRANCH="${BASEPANEL_BRANCH:-master}"
 SERVICE_NAME="basepanel"
 DEFAULT_INSTALL_DIR="${BASEPANEL_DIR:-/opt/basepanel}"
 
@@ -48,7 +49,7 @@ is_root() {
 if ! is_root; then
   log_error "This installer must be run directly as root (UID 0)."
   echo -e "${YELLOW}Usage:${NC} sudo bash install.sh"
-  echo -e "${YELLOW}Or:${NC}    curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/main/install.sh | sudo bash"
+  echo -e "${YELLOW}Or:${NC}    curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/install.sh | sudo bash"
   exit 1
 fi
 
@@ -192,21 +193,67 @@ safe_apt_install() {
   fi
 
   wait_for_dpkg_lock
-  local retries=2
+  local retries=3
   local count=0
   local apt_log="/tmp/basepanel_apt.log"
   local running_kernel
   running_kernel="$(uname -r 2>/dev/null || true)"
   local grub_bypass_attempted=false
+  local fix_broken_attempted=false
 
-  while true; do
-    if run_clean_root_apt apt-get install -y \
+  apt_run_with_flags() {
+    run_clean_root_apt apt-get "$@" \
+      -y \
       --no-install-recommends \
       -o Dpkg::Options::="--force-confdef" \
-      -o Dpkg::Options::="--force-confold" \
-      "${missing[@]}" 2>&1 | tee "$apt_log"; then
+      -o Dpkg::Options::="--force-confold"
+  }
+
+  while true; do
+    if apt_run_with_flags install "${missing[@]}" 2>&1 | tee "$apt_log"; then
       rm -f "$apt_log"
       return 0
+    fi
+
+    # Handle unmet dependencies left behind by an interrupted apt/dpkg run
+    if [ "$fix_broken_attempted" = "false" ] \
+      && grep -qE "Unmet dependencies|fix-broken install" "$apt_log" 2>/dev/null; then
+      fix_broken_attempted=true
+      log_warning "Detected unmet package dependencies; running 'apt-get install -f' to repair..."
+      run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+      if ! apt_run_with_flags install -f 2>&1 | tee "$apt_log"; then
+        if [ "$grub_bypass_attempted" = "false" ] \
+          && grep -qE "zz-update-grub|grub-mkconfig: You must run this as root" "$apt_log" 2>/dev/null \
+          && [ -f "$GRUB_POSTRM_ORIG" ] \
+          && is_root; then
+          if [ -n "$running_kernel" ] && grep -q "Removing linux-image-${running_kernel}" "$apt_log" 2>/dev/null; then
+            log_error "Refusing to bypass grub postrm for the currently running kernel (${running_kernel})."
+            rm -f "$apt_log"
+            return 1
+          fi
+          grub_bypass_attempted=true
+          log_warning "Temporarily bypassing ${GRUB_POSTRM_ORIG} so 'apt-get install -f' can finish..."
+          mv -f "$GRUB_POSTRM_ORIG" "$GRUB_POSTRM_BACKUP"
+          run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
+          apt_run_with_flags install -f 2>&1 | tee "$apt_log" || true
+          restore_grub_postrm
+          run_clean_root_apt update-grub >/dev/null 2>&1 || true
+        fi
+      fi
+      # Recompute remaining missing packages after fix-broken
+      local still_missing=()
+      for pkg in "${missing[@]}"; do
+        if ! is_pkg_installed "$pkg"; then
+          still_missing+=("$pkg")
+        fi
+      done
+      if [ "${#still_missing[@]}" -eq 0 ]; then
+        log_success "All required packages are now installed after repairing dependencies."
+        rm -f "$apt_log"
+        return 0
+      fi
+      missing=("${still_missing[@]}")
+      continue
     fi
 
     # If a pre-existing NON-RUNNING kernel removal is stuck specifically on
@@ -228,11 +275,8 @@ safe_apt_install() {
       mv -f "$GRUB_POSTRM_ORIG" "$GRUB_POSTRM_BACKUP"
 
       run_clean_root_apt dpkg --configure -a >/dev/null 2>&1 || true
-      if run_clean_root_apt apt-get install -y \
-        --no-install-recommends \
-        -o Dpkg::Options::="--force-confdef" \
-        -o Dpkg::Options::="--force-confold" \
-        "${missing[@]}" 2>&1 | tee "$apt_log"; then
+      apt_run_with_flags install -f >/dev/null 2>&1 || true
+      if apt_run_with_flags install "${missing[@]}" 2>&1 | tee "$apt_log"; then
         restore_grub_postrm
         log_info "Running update-grub best-effort after restoring postrm hook..."
         run_clean_root_apt update-grub >/dev/null 2>&1 || log_warning "update-grub reported a notice; BasePanel packages installed successfully."
@@ -241,6 +285,7 @@ safe_apt_install() {
       fi
 
       restore_grub_postrm
+      continue
     fi
 
     count=$((count + 1))
@@ -437,7 +482,7 @@ if command -v apt-get >/dev/null 2>&1; then
 
   safe_apt_update
 
-  PKGS=(curl git ca-certificates gnupg openssl postgresql postgresql-contrib postgresql-client)
+  PKGS=(curl git ca-certificates gnupg openssl ssl-cert postgresql-client-common postgresql-common postgresql postgresql-contrib postgresql-client)
   if [ "$USE_SSL" = "true" ]; then
     PKGS+=(nginx)
   fi
@@ -490,10 +535,11 @@ log_success "Node.js $(node -v) ready."
 log_step "Fetching BasePanel repository into ${INSTALL_DIR}..."
 if [ -d "${INSTALL_DIR}/.git" ]; then
   git -C "${INSTALL_DIR}" fetch --all --prune || true
-  git -C "${INSTALL_DIR}" pull --ff-only || log_warning "Could not fast-forward git repo; keeping existing files."
+  git -C "${INSTALL_DIR}" checkout "${REPO_BRANCH}" 2>/dev/null || true
+  git -C "${INSTALL_DIR}" pull --ff-only origin "${REPO_BRANCH}" || log_warning "Could not fast-forward git repo; keeping existing files."
 else
   mkdir -p "$(dirname "${INSTALL_DIR}")"
-  git clone "${REPO_URL}" "${INSTALL_DIR}"
+  git clone -b "${REPO_BRANCH}" "${REPO_URL}" "${INSTALL_DIR}"
 fi
 
 # ------------------------------------------------------------------------------
