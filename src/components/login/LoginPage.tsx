@@ -62,15 +62,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 }) => {
   const { isEn, language, setLanguage, isRtl } = useLanguage();
   const { login } = useAuth();
-  const [generalSettings, setGeneralSettings] = useState<PanelGeneralSettings>(() => propSettings || loadGeneralSettings());
+  const [eventOverride, setEventOverride] = useState<{
+    settings: PanelGeneralSettings;
+    baseProp: PanelGeneralSettings | undefined;
+  } | null>(null);
+  const propSettingsRef = useRef<PanelGeneralSettings | undefined>(propSettings);
+  propSettingsRef.current = propSettings;
+
+  // Derive synchronously on render so the showcase never paints a stale default animation for one frame
+  const generalSettings: PanelGeneralSettings =
+    eventOverride && eventOverride.baseProp === propSettings
+      ? eventOverride.settings
+      : propSettings || loadGeneralSettings();
+
   const [showcaseImageLoaded, setShowcaseImageLoaded] = useState(false);
   const [showcaseImageError, setShowcaseImageError] = useState(false);
-
-  useEffect(() => {
-    if (propSettings) {
-      setGeneralSettings(propSettings);
-    }
-  }, [propSettings]);
 
   // Local or propagated theme state (respect user preference if customized, fallback to system default)
   const [theme, setTheme] = useState<GlobeThemeType>(() => {
@@ -130,11 +136,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     const handleSettingsChange = (e: Event) => {
       const customEvt = e as CustomEvent<{ settings?: PanelGeneralSettings }>;
-      if (customEvt.detail?.settings) {
-        setGeneralSettings(customEvt.detail.settings);
-      } else {
-        setGeneralSettings(loadGeneralSettings());
-      }
+      const next = customEvt.detail?.settings || loadGeneralSettings();
+      setEventOverride({ settings: next, baseProp: propSettingsRef.current });
     };
     window.addEventListener('nettopology_general_settings_changed', handleSettingsChange);
     return () => window.removeEventListener('nettopology_general_settings_changed', handleSettingsChange);

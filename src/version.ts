@@ -10,9 +10,24 @@ export interface ReleaseNote {
   changes_en?: string[];
 }
 
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.4.2';
 
 export const RELEASE_HISTORY: ReleaseNote[] = [
+  {
+    version: '1.4.2',
+    releaseDate: '2026-12-24',
+    type: 'patch',
+    title: 'حذف کامل پرش یک‌فریمی انیمیشن پیش‌فرض در صفحه لاگین',
+    title_en: 'Eliminate One-Frame Default Animation Flash on Login Showcase',
+    changes: [
+      'همگام‌سازی هم‌زمان (Synchronous) تنظیمات دریافتی از سرور در لحظه رندر صفحه لاگین به‌جای تأخیر یک‌فریمی useEffect',
+      'نمایش مستقیم انیمیشن یا تصویر انتخاب‌شده بلافاصله پس از پایان لودینگ بدون نمایش لحظه‌ای کره زمین',
+    ],
+    changes_en: [
+      'Synchronously derived effective general settings during render in LoginPage instead of waiting for a post-paint useEffect sync',
+      'Eliminated the single-frame flash of the default Earth globe when the scoped loader completes',
+    ],
+  },
   {
     version: '1.4.1',
     releaseDate: '2026-12-24',

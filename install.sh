@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # ==============================================================================
-# BasePanel v1.4.1 Interactive Enterprise Installer
+# BasePanel v1.4.2 Interactive Enterprise Installer
 # Repository: https://github.com/shahbazimasoud/BasePanel.git
 # ==============================================================================
 
-PANEL_VERSION="1.4.1"
+PANEL_VERSION="1.4.2"
 if [ -f "./package.json" ]; then
   DETECTED_VER="$(node -p "require('./package.json').version" 2>/dev/null || true)"
   [ -n "${DETECTED_VER}" ] && PANEL_VERSION="${DETECTED_VER}"
