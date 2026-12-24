@@ -4,7 +4,6 @@ import { Sidebar, ActiveTab } from './components/Sidebar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ReleaseNotesModal } from './components/ReleaseNotesModal';
 import { LoginPage } from './components/login/LoginPage';
-import { PasswordVaultModal } from './components/vault/PasswordVaultModal';
 import { CommunicationsCenterView } from './components/comms/CommunicationsCenterView';
 import { FooterTeamChatDock } from './components/comms/FooterTeamChatDock';
 import { AuditLogsView, ActiveLogSection } from './components/logs/AuditLogsView';
@@ -129,7 +128,6 @@ function MainShell() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const [isReleaseNotesOpen, setIsReleaseNotesOpen] = useState(false);
-  const [isVaultOpen, setIsVaultOpen] = useState(false);
 
   // Communications live state
   const [unreadCommsCount, setUnreadCommsCount] = useState(0);
@@ -334,7 +332,6 @@ function MainShell() {
         onResetThemeToDefault={handleResetThemeToDefault}
         onOpenReleaseNotes={() => setIsReleaseNotesOpen(true)}
         onOpenSettings={isSuperAdmin ? () => setActiveTab('general-settings') : undefined}
-        onOpenPasswordVault={() => setIsVaultOpen(true)}
         onOpenUpdateSettings={isSuperAdmin ? () => setActiveTab('settings-update') : undefined}
         customTitle={generalSettings.panelTitle || 'BasePanel'}
         customSubtitle={generalSettings.panelSubtitle || ''}
@@ -573,17 +570,6 @@ function MainShell() {
         onClose={() => setIsReleaseNotesOpen(false)}
         isLightMode={isLightMode}
       />
-
-      {isVaultOpen && (
-        <PasswordVaultModal
-          isOpen={isVaultOpen}
-          onClose={() => setIsVaultOpen(false)}
-          onMinimize={() => setIsVaultOpen(false)}
-          isLightMode={isLightMode}
-          isEn={isEn}
-          devices={[]}
-        />
-      )}
     </div>
   );
 }

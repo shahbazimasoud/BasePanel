@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   ArrowUpCircle,
   LogOut,
-  Lock,
   Network,
   Router,
   Server,
@@ -40,7 +39,6 @@ interface NavbarProps {
   onResetThemeToDefault?: () => void;
   onOpenReleaseNotes?: () => void;
   onOpenSettings?: () => void;
-  onOpenPasswordVault?: () => void;
   onOpenUpdateSettings?: () => void;
   customTitle?: string;
   customSubtitle?: string;
@@ -62,7 +60,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onResetThemeToDefault,
   onOpenReleaseNotes,
   onOpenSettings,
-  onOpenPasswordVault,
   onOpenUpdateSettings,
   customTitle,
   customSubtitle,
@@ -248,23 +245,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Clean Uncluttered Header Controls */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        {/* Personal Password Vault Button */}
-        {onOpenPasswordVault && (
-          <button
-            onClick={onOpenPasswordVault}
-            className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg border font-medium text-xs shadow-xs transition active:scale-95 cursor-pointer ${
-              isLightMode
-                ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 hover:text-cyan-700'
-                : 'bg-white/5 hover:bg-white/10 border-white/15 text-slate-200 hover:text-cyan-300'
-            }`}
-            title={isEn ? 'Personal Password Vault' : 'کیف امن گذرواژه‌ها (ولت)'}
-            id="navbar-password-vault-btn"
-          >
-            <Lock className={`w-3.5 h-3.5 ${isLightMode ? 'text-cyan-600' : 'text-cyan-400'}`} />
-            <span className="hidden md:inline">{isEn ? 'Vault' : 'ولت پسورد'}</span>
-          </button>
-        )}
-
         {/* Communications & Notifications Bell */}
         {canViewComms && onOpenCommunications && (
           <div className="relative" ref={commsRef}>
