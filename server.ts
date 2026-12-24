@@ -58,6 +58,10 @@ function getPort(): number {
     const val = parseInt(process.env.APP_PORT, 10);
     if (!Number.isNaN(val) && val > 0) return val;
   }
+  if (process.env.FRONTEND_PORT) {
+    const val = parseInt(process.env.FRONTEND_PORT, 10);
+    if (!Number.isNaN(val) && val > 0) return val;
+  }
   if (process.env.PORT && process.env.PORT !== '8080') {
     const val = parseInt(process.env.PORT, 10);
     if (!Number.isNaN(val) && val > 0) return val;
@@ -107,11 +111,15 @@ async function resolveSuperAdmin(req: Request): Promise<any | null> {
     (decoded.username ? await findUserByUsername(decoded.username) : null);
   if (!user) return null;
   const policy = await getEffectivePolicyForUser(user).catch(() => null);
+  const roleLow = String(user.role || '').toLowerCase();
   const isSuper =
-    user.role === 'super_admin' ||
+    roleLow === 'super_admin' ||
+    roleLow === 'super administrator' ||
+    user.id === 'user-admin' ||
     user.isSuperAdmin === true ||
+    user.is_builtin === true ||
     policy?.isSuperAdmin === true ||
-    user.username === 'admin';
+    String(user.username || '').toLowerCase() === String(process.env.ADMIN_USERNAME || 'admin').toLowerCase();
   return isSuper ? user : null;
 }
 

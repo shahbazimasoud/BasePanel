@@ -3,7 +3,7 @@ set -euo pipefail
 SERVICE_NAME="basepanel"
 INSTALL_DIR="${BASEPANEL_DIR:-/opt/basepanel}"
 
-if [[ $EUID -ne 0 ]]; then
+if [ "$(id -u)" -ne 0 ] || [ "${EUID:-$(id -u)}" -ne 0 ]; then
   echo "Please run as root (sudo bash uninstall.sh)"
   exit 1
 fi
@@ -11,4 +11,10 @@ fi
 systemctl disable --now "${SERVICE_NAME}" 2>/dev/null || true
 rm -f "/etc/systemd/system/${SERVICE_NAME}.service"
 systemctl daemon-reload
-echo "BasePanel service removed. Application files in ${INSTALL_DIR} were kept (remove manually if desired)."
+
+rm -f /etc/nginx/sites-enabled/basepanel.conf /etc/nginx/sites-available/basepanel.conf
+if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
+  systemctl reload nginx >/dev/null 2>&1 || true
+fi
+
+echo "BasePanel service and Nginx configuration removed. Application files in ${INSTALL_DIR} and database were kept."

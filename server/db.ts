@@ -1757,19 +1757,25 @@ export function loadFallbackStore(): FallbackStore {
     }
   }
 
-  // Initial admin credentials - reads password configured during panel installation in shell
+  // Initial admin credentials - reads values configured during panel installation
   const initialAdminPassword =
     (process.env.ADMIN_INITIAL_PASSWORD && process.env.ADMIN_INITIAL_PASSWORD.trim()) || 'admin123';
+  const initialAdminUsername =
+    (process.env.ADMIN_USERNAME && process.env.ADMIN_USERNAME.trim()) || 'admin';
+  const initialAdminEmail =
+    (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim()) || 'admin@basepanel.internal';
+  const initialAdminFullName =
+    (process.env.ADMIN_FULL_NAME && process.env.ADMIN_FULL_NAME.trim()) || 'مدیر ارشد سیستم (Super Administrator)';
   const defaultAdminHash = getMemoizedDefaultAdminHash(initialAdminPassword);
 
   const defaultUsers = [
     {
       id: 'user-admin',
-      username: 'admin',
+      username: initialAdminUsername,
       password_hash: defaultAdminHash.hash,
       password_salt: defaultAdminHash.salt,
-      full_name: 'مدیر ارشد شبکه (Network Administrator)',
-      email: 'admin@nettopology.internal',
+      full_name: initialAdminFullName,
+      email: initialAdminEmail,
       role: 'Super Administrator',
       user_type: 'local',
       status: 'active',
@@ -2038,8 +2044,15 @@ async function syncFallbackToPostgres(client: PoolClient, initialData: FallbackS
     await client.query("DELETE FROM users WHERE LOWER(username) IN ('helpdesk_user', 'noc_operator', 'field_tech')");
 
     // Seed initial admin user in PostgreSQL ONLY if no admin user exists yet (never overwrite changed password)
+    const initialAdminUsername =
+      (process.env.ADMIN_USERNAME && process.env.ADMIN_USERNAME.trim()) || 'admin';
+    const initialAdminEmail =
+      (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim()) || 'admin@basepanel.internal';
+    const initialAdminFullName =
+      (process.env.ADMIN_FULL_NAME && process.env.ADMIN_FULL_NAME.trim()) || 'مدیر ارشد سیستم (Super Administrator)';
     const adminCheckRes = await client.query(
-      "SELECT id FROM users WHERE LOWER(username) = 'admin' OR id = 'user-admin' LIMIT 1"
+      "SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR id = 'user-admin' LIMIT 1",
+      [initialAdminUsername]
     );
     if (adminCheckRes.rows.length === 0) {
       const initialAdminPassword =
@@ -2051,11 +2064,11 @@ async function syncFallbackToPostgres(client: PoolClient, initialData: FallbackS
          ON CONFLICT (id) DO NOTHING`,
         [
           'user-admin',
-          'admin',
+          initialAdminUsername,
           adminHash.hash,
           adminHash.salt,
-          'مدیر ارشد شبکه (Network Administrator)',
-          'admin@nettopology.internal',
+          initialAdminFullName,
+          initialAdminEmail,
           'Super Administrator',
           'local',
           'active',

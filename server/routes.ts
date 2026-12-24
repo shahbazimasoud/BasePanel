@@ -292,11 +292,15 @@ async function resolveRequestContextPolicy(req: Request): Promise<{
       isSuperAdmin: (decoded as any).isSuperAdmin === true,
     };
   const policy = await getEffectivePolicyForUser(user).catch(() => null);
+  const roleLow = String(user?.role || '').toLowerCase();
   const isSuperAdmin = Boolean(
-    user?.role === 'super_admin' ||
+    roleLow === 'super_admin' ||
+      roleLow === 'super administrator' ||
+      user?.id === 'user-admin' ||
       user?.isSuperAdmin === true ||
+      user?.is_builtin === true ||
       policy?.isSuperAdmin === true ||
-      String(user?.username || '').toLowerCase() === 'admin'
+      String(user?.username || '').toLowerCase() === String(process.env.ADMIN_USERNAME || 'admin').toLowerCase()
   );
   return { user, policy, isSuperAdmin };
 }
