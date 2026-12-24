@@ -1467,6 +1467,28 @@ export function loadFallbackStore(): FallbackStore {
     store.imagicle_directory_cache = {};
   }
 
+  if (!Array.isArray(store.applied_migrations)) {
+    store.applied_migrations = [];
+  }
+  if (!store.applied_migrations.includes('basepanel_zero_reset_v2')) {
+    store.access_policies = [];
+    store.user_groups = (store.user_groups || []).filter((g: any) => g && g.id !== 'group-readonly');
+    store.comms_notifications = [];
+    store.comms_messages = [];
+    store.comms_channels = [];
+    store.comms_channel_members = [];
+    store.audit_logs = [];
+    store.portal_audit_logs = [];
+    store.device_command_audit_logs = [];
+    store.action_approval_requests = [];
+    store.action_approval_grants = [];
+    store.auth_blocklist = [];
+    if (store.ad_config && isLegacyMockAdSeed(store.ad_config)) {
+      store.ad_config = DEFAULT_AD_CONFIG;
+    }
+    store.applied_migrations.push('basepanel_zero_reset_v2');
+  }
+
   if (readSucceeded && currentStat) {
     cachedFallbackStore = store;
     cachedFallbackMtimeMs = currentStat.mtimeMs;

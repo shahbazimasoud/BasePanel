@@ -633,9 +633,11 @@ log_success "Node.js $(node -v) ready."
 # ------------------------------------------------------------------------------
 log_step "Fetching BasePanel repository into ${INSTALL_DIR}..."
 if [ -d "${INSTALL_DIR}/.git" ]; then
+  git -C "${INSTALL_DIR}" remote set-url origin "${REPO_URL}" 2>/dev/null || true
   git -C "${INSTALL_DIR}" fetch --all --prune || true
-  git -C "${INSTALL_DIR}" checkout "${REPO_BRANCH}" 2>/dev/null || true
-  git -C "${INSTALL_DIR}" pull --ff-only origin "${REPO_BRANCH}" || log_warning "Could not fast-forward git repo; keeping existing files."
+  git -C "${INSTALL_DIR}" checkout -- backend/database_store.json 2>/dev/null || true
+  git -C "${INSTALL_DIR}" checkout -f "${REPO_BRANCH}" 2>/dev/null || true
+  git -C "${INSTALL_DIR}" reset --hard "origin/${REPO_BRANCH}" || log_warning "Could not reset git repo to origin/${REPO_BRANCH}; keeping existing files."
 else
   mkdir -p "$(dirname "${INSTALL_DIR}")"
   git clone -b "${REPO_BRANCH}" "${REPO_URL}" "${INSTALL_DIR}"
@@ -762,8 +764,9 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now "${SERVICE_NAME}"
-log_success "Service ${SERVICE_NAME} started."
+systemctl enable "${SERVICE_NAME}"
+systemctl restart "${SERVICE_NAME}"
+log_success "Service ${SERVICE_NAME} started/restarted."
 
 # ------------------------------------------------------------------------------
 # 11. Optional Nginx Reverse Proxy + Self-Signed HTTPS SSL

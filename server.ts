@@ -368,6 +368,8 @@ async function startServer() {
       logs.push(`Starting BasePanel update from branch ${targetBranch}...`);
       await executeCommand('git', [...gitPrefix, 'fetch', '--no-tags', targetUrl, targetBranch], projectRoot, 60000);
 
+      await executeCommand('git', ['checkout', '--', 'backend/database_store.json'], projectRoot, 5000).catch(() => {});
+
       const currentBranch = await executeCommand('git', ['rev-parse', '--abbrev-ref', 'HEAD'], projectRoot, 5000)
         .then((r) => r.stdout.trim())
         .catch(() => '');
