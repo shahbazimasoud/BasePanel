@@ -10,9 +10,26 @@ export interface ReleaseNote {
   changes_en?: string[];
 }
 
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 export const RELEASE_HISTORY: ReleaseNote[] = [
+  {
+    version: '1.4.1',
+    releaseDate: '2026-12-24',
+    type: 'patch',
+    title: 'رفع پرش انیمیشن پیش‌فرض در صفحه لاگین',
+    title_en: 'Fix Flash of Default Animation on Login Page',
+    changes: [
+      'افزودن لودینگ محدود و اختصاصی فقط برای بخش تصویر/انیمیشن صفحه لاگین تا بارگذاری کامل تنظیمات از سرور',
+      'جلوگیری از نمایش لحظه‌ای کره زمین پیش از لود شدن انیمیشن کهکشان/منظومه شمسی، ماتریکس یا تصویر سفارشی',
+      'افزودن نمایش نرم (fade-in) برای تصاویر انتخابی و عدم مسدودسازی فرم ورود هنگام بارگذاری نما',
+    ],
+    changes_en: [
+      'Added a scoped loading indicator exclusively inside the login visual showcase panel until server settings finish loading',
+      'Eliminated the flash of the default Earth globe before switching to Milky Way/Solar System, Matrix, or custom image mode',
+      'Added smooth fade-in on custom images and kept the login form instantly interactive during showcase load',
+    ],
+  },
   {
     version: '1.4.0',
     releaseDate: '2026-12-24',

@@ -111,6 +111,7 @@ function MainShell() {
   const [generalSettings, setGeneralSettings] = useState<PanelGeneralSettings>(
     DEFAULT_GENERAL_SETTINGS
   );
+  const [generalSettingsLoaded, setGeneralSettingsLoaded] = useState<boolean>(false);
   const [adConfig, setAdConfig] = useState<ActiveDirectoryConfig>(() => loadActiveDirectoryConfig());
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('communications');
@@ -182,6 +183,8 @@ function MainShell() {
       }
     } catch {
       // keep defaults
+    } finally {
+      setGeneralSettingsLoaded(true);
     }
   }, [setLanguage]);
 
@@ -299,6 +302,7 @@ function MainShell() {
         currentTheme={panelTheme as any}
         onThemeChange={(theme) => handleChangeTheme(theme as ThemeType)}
         initialSettings={generalSettings}
+        isSettingsLoading={!generalSettingsLoaded}
       />
     );
   }

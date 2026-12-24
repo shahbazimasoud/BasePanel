@@ -1,4 +1,4 @@
--- BasePanel v1.4.0 PostgreSQL Schema
+-- BasePanel v1.4.1 PostgreSQL Schema
 -- Cleaned: includes only core authentication, RBAC, audit logs, security, comms, backup, and settings tables.
 
 CREATE TABLE IF NOT EXISTS users (

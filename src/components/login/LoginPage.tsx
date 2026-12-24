@@ -40,6 +40,7 @@ interface LoginPageProps {
   currentTheme?: GlobeThemeType;
   onThemeChange?: (theme: GlobeThemeType) => void;
   initialSettings?: PanelGeneralSettings;
+  isSettingsLoading?: boolean;
 }
 
 const THEME_OPTIONS: { id: GlobeThemeType; name: string; nameFa: string; color: string; isLight?: boolean }[] = [
@@ -57,10 +58,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   currentTheme: propTheme,
   onThemeChange,
   initialSettings: propSettings,
+  isSettingsLoading = false,
 }) => {
   const { isEn, language, setLanguage, isRtl } = useLanguage();
   const { login } = useAuth();
   const [generalSettings, setGeneralSettings] = useState<PanelGeneralSettings>(() => propSettings || loadGeneralSettings());
+  const [showcaseImageLoaded, setShowcaseImageLoaded] = useState(false);
+  const [showcaseImageError, setShowcaseImageError] = useState(false);
 
   useEffect(() => {
     if (propSettings) {
@@ -174,6 +178,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     generalSettings?.loginUploadedImages,
     randomSeed,
   ]);
+
+  useEffect(() => {
+    setShowcaseImageLoaded(false);
+    setShowcaseImageError(false);
+  }, [activeShowcaseImage?.dataUrl]);
 
   const allowedAuth = generalSettings?.allowedAuthMethods || 'both';
 
@@ -1471,13 +1480,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {/* Animation section preserves authentic dark cyber aesthetic */}
       {/* ------------------------------------------------------------- */}
       <div className="flex-1 h-full relative overflow-hidden hidden md:block bg-slate-950 login-showcase-panel">
-        {(generalSettings?.loginVisualMode || 'animation') === 'image' ? (
-          activeShowcaseImage ? (
+        {isSettingsLoading ? (
+          <div className="relative w-full h-full bg-slate-950 overflow-hidden flex items-center justify-center">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.08)_0%,rgba(2,6,23,1)_72%)]" />
+            <div className="relative flex flex-col items-center gap-3">
+              <div className="w-7 h-7 rounded-full border-2 border-white/10 border-t-sky-300/80 animate-spin" />
+              <span className="text-[11px] font-medium tracking-wide text-slate-400">
+                {isEn ? 'Loading visual...' : 'در حال بارگذاری نما...'}
+              </span>
+            </div>
+          </div>
+        ) : (generalSettings?.loginVisualMode || 'animation') === 'image' ? (
+          activeShowcaseImage && !showcaseImageError ? (
             <div className="relative w-full h-full bg-slate-950 overflow-hidden login-showcase-image-wrap">
+              {!showcaseImageLoaded && (
+                <div className="absolute inset-0 flex items-center justify-center bg-slate-950 z-10">
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="w-7 h-7 rounded-full border-2 border-white/10 border-t-sky-300/80 animate-spin" />
+                    <span className="text-[11px] font-medium tracking-wide text-slate-400">
+                      {isEn ? 'Loading image...' : 'در حال بارگذاری تصویر...'}
+                    </span>
+                  </div>
+                </div>
+              )}
               <img
                 src={activeShowcaseImage.dataUrl}
                 alt={activeShowcaseImage.name || 'Login Showcase'}
-                className="w-full h-full object-cover object-center select-none"
+                onLoad={() => setShowcaseImageLoaded(true)}
+                onError={() => setShowcaseImageError(true)}
+                className={`w-full h-full object-cover object-center select-none transition-opacity duration-300 ${
+                  showcaseImageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
                 draggable={false}
               />
               {!isLight && (
@@ -1486,11 +1519,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           ) : (
             <div className="relative w-full h-full bg-slate-950 overflow-hidden flex items-center justify-center">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,#1e1b4b_0%,#020617_100%)] opacity-80" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.08)_0%,rgba(2,6,23,1)_72%)]" />
               <div className="relative flex flex-col items-center gap-3">
-                <div className="w-8 h-8 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin" />
-                <span className="text-[11px] font-mono text-purple-300/80">
-                  {isEn ? 'Loading visual showcase...' : 'در حال بارگذاری تصویر انتخابی...'}
+                {!showcaseImageError ? (
+                  <div className="w-7 h-7 rounded-full border-2 border-white/10 border-t-sky-300/80 animate-spin" />
+                ) : (
+                  <AlertTriangle className="w-6 h-6 text-slate-400" />
+                )}
+                <span className="text-[11px] font-medium tracking-wide text-slate-400">
+                  {showcaseImageError
+                    ? isEn
+                      ? 'Unable to load image'
+                      : 'خطا در بارگذاری تصویر'
+                    : isEn
+                    ? 'Loading image...'
+                    : 'در حال بارگذاری تصویر...'}
                 </span>
               </div>
             </div>
