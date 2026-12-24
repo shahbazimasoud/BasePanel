@@ -23,3 +23,14 @@ npm install
 npm run build
 npm start
 ```
+
+## حذف پنل (Uninstall)
+حذف سرویس، فایل‌های پنل و تنظیمات Nginx (با پرسش درباره حذف دیتابیس):
+```bash
+curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/uninstall.sh | sudo bash
+```
+
+حذف کامل پنل به همراه پاک‌سازی خودکار دیتابیس PostgreSQL:
+```bash
+curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/uninstall.sh | sudo DROP_DB=true bash
+```

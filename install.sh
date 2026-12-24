@@ -874,4 +874,6 @@ echo -e "  • ${BOLD}Admin Password:${NC}   ${YELLOW}${ADMIN_INITIAL_PASSWORD}$
 echo -e "  • ${BOLD}Install Path:${NC}     ${INSTALL_DIR}"
 echo -e "  • ${BOLD}Restart Command:${NC}  systemctl restart ${SERVICE_NAME}$([ "$USE_SSL" = "true" ] && echo " && systemctl restart nginx")"
 echo -e "  • ${BOLD}Logs Command:${NC}     journalctl -u ${SERVICE_NAME} -f"
+echo -e "  • ${BOLD}Uninstall Panel:${NC}  ${YELLOW}curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/uninstall.sh | sudo bash${NC}"
+echo -e "  • ${BOLD}Uninstall (+DB):${NC}  ${YELLOW}curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/uninstall.sh | sudo DROP_DB=true bash${NC}"
 echo -e "${GREEN}${BOLD}======================================================================${NC}\n"
