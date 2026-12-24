@@ -751,101 +751,12 @@ const DEFAULT_USER_GROUPS = [
     member_user_ids: ['user-admin'],
     is_builtin: true,
     created_at: new Date().toISOString()
-  },
-  {
-    id: 'group-readonly',
-    name: 'ناظران و ممیزان (Auditors)',
-    description: 'مشاهده مرکز ممیزی، لاگ‌ها و مرکز پیام بدون دسترسی به تنظیمات سیستمی',
-    color: 'amber',
-    member_user_ids: [],
-    is_builtin: false,
-    created_at: new Date().toISOString()
   }
 ];
 
-export const DEFAULT_ACCESS_POLICIES = [
-  {
-    id: 'policy-super-admin',
-    name: 'مدیر ارشد سیستم (Super Administrator)',
-    description: 'دسترسی کامل به تمامی صفحات، تنظیمات، مرکز ممیزی، بکاپ، به‌روزرسانی و مدیریت کاربران BasePanel',
-    is_builtin: true,
-    isBuiltin: true,
-    priority: 100,
-    subjectType: 'local_user',
-    subjectId: 'admin',
-    subjectName: 'Super Administrator',
-    targetScope: 'all',
-    targetGroupIds: [],
-    targetDeviceIds: [],
-    canViewLogs: true,
-    canViewSettings: true,
-    canCheckUpdate: true,
-    canPerformUpdate: true,
-    canExportBackup: true,
-    canImportBackup: true,
-    canSendCommunications: true,
-    canSendAnnouncements: true,
-    canApproveActions: true,
-    approvalWorkflowStages: [],
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'policy-auditor',
-    name: 'ناظر و ممیز سیستم (Read-Only Auditor)',
-    description: 'دسترسی مشاهده مرکز ممیزی، لاگ‌ها و دریافت پیام‌ها بدون امکان تغییر تنظیمات یا اجرای عملیات حساس',
-    is_builtin: true,
-    isBuiltin: true,
-    priority: 20,
-    subjectType: 'local_group',
-    subjectId: 'group-readonly',
-    subjectName: 'ناظران و ممیزان (Auditors)',
-    targetScope: 'all',
-    targetGroupIds: [],
-    targetDeviceIds: [],
-    canViewLogs: true,
-    canViewSettings: false,
-    canCheckUpdate: false,
-    canPerformUpdate: false,
-    canExportBackup: false,
-    canImportBackup: false,
-    canSendCommunications: true,
-    canSendAnnouncements: false,
-    canApproveActions: false,
-    approvalWorkflowStages: [],
-    created_at: new Date().toISOString(),
-  },
-];
+export const DEFAULT_ACCESS_POLICIES: any[] = [];
 
-
-const DEFAULT_DEVICE_GROUPS = [
-  {
-    id: 'devgroup-core',
-    name: 'سوییچ‌های لایه هسته و توزیع (Core & Distribution)',
-    description: 'سوییچ‌های پرسرعت Catalyst و Nexus مسئول ترافیک اصلی ستون‌فقرات',
-    color: 'indigo',
-    icon: 'Layers',
-    device_ids: ['dev-core-01', 'dev-dist-bldg-a', 'dev-dist-bldg-b', 'dev-mikrotik-ccr2004', 'dev-dist-01', 'dev-core-02'],
-    created_at: new Date().toISOString()
-  },
-  {
-    id: 'devgroup-access',
-    name: 'سوییچ‌های لایه دسترسی (Access Layer Switches)',
-    description: 'سوییچ‌های ارتباط دهنده کلاینت‌ها، ایستگاه‌های کاری و اکسس‌پوینت‌ها',
-    color: 'emerald',
-    icon: 'Server',
-    device_ids: ['dev-acc-bldg-a-f3', 'dev-acc-bldg-b-f2', 'dev-ap-bldg-a-f1', 'dev-ap-bldg-a-f3', 'dev-ap-bldg-b-f1', 'dev-acc-01', 'dev-acc-02', 'dev-acc-03'],
-    created_at: new Date().toISOString()
-  },
-  {
-    id: 'devgroup-routers',
-    name: 'روترها و لبه شبکه WAN (Edge & Gateways)',
-    description: 'تجهیزات مرزی مسیریابی، گیت‌وی اینترنت و تانل‌های VPN',
-    color: 'cyan',
-    icon: 'Radio',
-    device_ids: ['dev-router-gw', 'dev-mikrotik-ccr2004', 'dev-wan-gw'],
-    created_at: new Date().toISOString()
-  }
-];
+const DEFAULT_DEVICE_GROUPS: any[] = [];
 
 const DEFAULT_HIERARCHY: any[] = [];
 
@@ -1367,8 +1278,8 @@ export function loadFallbackStore(): FallbackStore {
   } else {
     store.user_groups = DEFAULT_USER_GROUPS;
   }
-  if (!Array.isArray(store.access_policies) || store.access_policies.length === 0) {
-    store.access_policies = DEFAULT_ACCESS_POLICIES;
+  if (!Array.isArray(store.access_policies)) {
+    store.access_policies = [];
   }
   if (!Array.isArray(store.devices)) {
     store.devices = [];
@@ -1420,20 +1331,7 @@ export function loadFallbackStore(): FallbackStore {
     store.scheduled_backup_jobs = [...DEFAULT_SCHEDULED_BACKUP_JOBS];
   }
   if (!Array.isArray(store.audit_logs)) {
-    store.audit_logs = [
-      {
-        id: `audit-init-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        user_name: 'System',
-        action: 'Database Initialization',
-        category: 'system',
-        target: 'PostgreSQL Core',
-        status: 'success',
-        details: 'Enterprise PostgreSQL schemas & fallback tables initialized successfully.',
-        ip_address: '127.0.0.1',
-        user_agent: 'NetTopology Backend Service'
-      }
-    ];
+    store.audit_logs = [];
   }
   if (!Array.isArray(store.config_templates) || store.config_templates.length === 0) {
     try {
@@ -1677,7 +1575,7 @@ async function syncFallbackToPostgres(client: PoolClient, initialData: FallbackS
             u.password_hash || '',
             u.password_salt || '',
             (u.full_name || u.fullName || u.username).trim(),
-            (u.email || `${cleanUser}@nettopology.internal`).trim(),
+            (u.email || `${cleanUser}@basepanel.internal`).trim(),
             u.role || 'Super Administrator',
             u.user_type || u.userType || 'local',
             u.status || 'active',
@@ -1769,14 +1667,15 @@ async function syncFallbackToPostgres(client: PoolClient, initialData: FallbackS
     console.warn('[Database Sync Notice] User Groups sync notice:', err.message);
   }
 
-  // 4. Sync Access Policies
+  // 4. Sync Access Policies (only if fallback store explicitly has custom policies and DB is empty)
   try {
     const policyCountRes = await client.query('SELECT count(*) as count FROM access_policies');
-    if (parseInt(policyCountRes.rows[0]?.count || '0', 10) === 0) {
-      const policiesToSeed = (initialData.access_policies && initialData.access_policies.length > 0)
-        ? initialData.access_policies
-        : DEFAULT_ACCESS_POLICIES;
-      for (const p of policiesToSeed) {
+    if (
+      parseInt(policyCountRes.rows[0]?.count || '0', 10) === 0 &&
+      Array.isArray(initialData.access_policies) &&
+      initialData.access_policies.length > 0
+    ) {
+      for (const p of initialData.access_policies) {
         const { id, name, description, priority, isBuiltin, is_builtin, created_at, policyData, policy_data, ...rest } = p;
         const pData = policyData || policy_data || rest;
         await client.query(
@@ -1787,604 +1686,11 @@ async function syncFallbackToPostgres(client: PoolClient, initialData: FallbackS
         );
       }
     }
-
-    // Ensure all existing policies in PostgreSQL have defaultDevicePermissions and perDevicePermissions
-    const existingPoliciesRes = await client.query('SELECT id, priority, policy_data FROM access_policies');
-    for (const r of existingPoliciesRes.rows) {
-      const pData = typeof r.policy_data === 'string' ? JSON.parse(r.policy_data) : (r.policy_data || {});
-      let changed = false;
-      if (!pData.defaultDevicePermissions) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.defaultDevicePermissions = isSuper
-          ? {
-              web_configs: true,
-              terminal: true,
-              apply_template: true,
-              device_note: true,
-              edit_properties: true,
-              ping_keepalive: true,
-              inspect_ports: true,
-              write_memory: true,
-              delete_device: true,
-              port_power: true,
-              port_mode: true,
-              port_vlan: true,
-              port_security: true,
-              port_description: true,
-              port_bridge: true,
-              port_speed: true,
-              port_cable_test: true,
-            }
-          : r.id === 'policy-noc-observer'
-          ? {
-              web_configs: true,
-              terminal: false,
-              apply_template: false,
-              device_note: true,
-              edit_properties: false,
-              ping_keepalive: true,
-              inspect_ports: true,
-              write_memory: false,
-              delete_device: false,
-              port_power: false,
-              port_mode: false,
-              port_vlan: false,
-              port_security: false,
-              port_description: false,
-              port_bridge: false,
-              port_speed: false,
-              port_cable_test: true,
-            }
-          : {
-              web_configs: true,
-              terminal: false,
-              apply_template: false,
-              device_note: true,
-              edit_properties: false,
-              ping_keepalive: true,
-              inspect_ports: true,
-              write_memory: false,
-              delete_device: false,
-              port_power: false,
-              port_mode: false,
-              port_vlan: false,
-              port_security: false,
-              port_description: false,
-              port_bridge: false,
-              port_speed: false,
-              port_cable_test: true,
-            };
-        changed = true;
-      } else {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const portActionKeys = [
-          'port_power',
-          'port_mode',
-          'port_vlan',
-          'port_security',
-          'port_description',
-          'port_bridge',
-          'port_speed',
-          'port_cable_test',
-        ];
-        for (const pk of portActionKeys) {
-          if (pData.defaultDevicePermissions[pk] === undefined) {
-            if (isSuper) {
-              pData.defaultDevicePermissions[pk] = true;
-            } else if (pk === 'port_cable_test') {
-              pData.defaultDevicePermissions[pk] = true;
-            } else if (pk === 'port_power') {
-              pData.defaultDevicePermissions[pk] = Boolean(pData.canToggleAdminStatus || pData.canMikrotikToggleInterface);
-            } else if (pk === 'port_vlan') {
-              pData.defaultDevicePermissions[pk] = Boolean(pData.canChangeVlan || pData.canMikrotikBridgeVlan);
-            } else if (pk === 'port_description') {
-              pData.defaultDevicePermissions[pk] = Boolean(pData.canEditDescription || pData.canMikrotikComment);
-            } else if (pk === 'port_security') {
-              pData.defaultDevicePermissions[pk] = Boolean(pData.canTogglePortSecurity);
-            } else {
-              pData.defaultDevicePermissions[pk] = false;
-            }
-            changed = true;
-          }
-        }
-      }
-      if (!pData.perDevicePermissions) {
-        pData.perDevicePermissions = {};
-        changed = true;
-      }
-      if (pData.canBulkConfigureDevices === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canBulkConfigureDevices = isSuper;
-        changed = true;
-      }
-      if (pData.canBulkConfigureServers === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canBulkConfigureServers = isSuper;
-        changed = true;
-      }
-      if (pData.canManageNavigationGovernance === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canManageNavigationGovernance = isSuper;
-        changed = true;
-      }
-      if (pData.canViewContracts === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canViewContracts = isSuper || r.id === 'policy-noc-observer';
-        pData.canViewLicenses = isSuper || r.id === 'policy-noc-observer';
-        pData.targetContractScope = 'all';
-        pData.targetContractIds = [];
-        pData.canAddContracts = isSuper;
-        pData.canEditContracts = isSuper;
-        pData.canDeleteContracts = isSuper;
-        pData.canDeleteContractAttachments = isSuper;
-        pData.targetLicenseScope = 'all';
-        pData.targetLicenseIds = [];
-        pData.canAddLicenses = isSuper;
-        pData.canEditLicenses = isSuper;
-        pData.canDeleteLicenses = isSuper;
-        pData.canDeleteLicenseAttachments = isSuper;
-        changed = true;
-      }
-      if (pData.canViewSslCertificates === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canViewSslCertificates = isSuper || r.id === 'policy-noc-observer';
-        pData.canManageSslCertificates = isSuper;
-        pData.targetSslScope = 'all';
-        pData.targetSslIds = [];
-        pData.canAddSslCertificates = isSuper;
-        pData.canEditSslCertificates = isSuper;
-        pData.canDeleteSslCertificates = isSuper;
-        pData.canCheckSslCertificates = isSuper || r.id === 'policy-noc-observer';
-        changed = true;
-      }
-      if (pData.canViewHelpdesk === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        const isNoc = r.id === 'policy-noc-observer';
-        pData.canViewHelpdesk = isSuper || isHelpdesk || isNoc;
-        pData.canRunHelpdeskDiagnostics = isSuper || isHelpdesk || isNoc;
-        pData.canExecuteHelpdeskActions = isSuper || isHelpdesk;
-        changed = true;
-      }
-      if (pData.canViewHelpdeskEventViewer === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        const isNoc = r.id === 'policy-noc-observer';
-        pData.canViewHelpdeskEventViewer = isSuper || isHelpdesk || isNoc || Boolean(pData.canRunHelpdeskDiagnostics);
-        pData.canTerminateHelpdeskProcesses = isSuper || isHelpdesk || Boolean(pData.canExecuteHelpdeskActions);
-        pData.canCleanHelpdeskTemp = isSuper || isHelpdesk || Boolean(pData.canExecuteHelpdeskActions);
-        pData.canRunHelpdeskGpupdate = isSuper || isHelpdesk || Boolean(pData.canExecuteHelpdeskActions);
-        changed = true;
-      }
-      if (pData.canRunHelpdeskSystemRepair === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canRunHelpdeskSystemRepair = isSuper || isHelpdesk || Boolean(pData.canExecuteHelpdeskActions);
-        pData.canInspectHelpdeskDomainUsers = isSuper || isHelpdesk || Boolean(pData.canRunHelpdeskDiagnostics);
-        pData.canPowerControlHelpdeskEndpoints = isSuper;
-        pData.canManageHelpdeskExceptions = isSuper;
-        changed = true;
-      }
-      if (pData.canManageHelpdeskExceptions === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canManageHelpdeskExceptions = isSuper;
-        changed = true;
-      }
-      if (pData.canSendHelpdeskMessage === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canSendHelpdeskMessage = isSuper;
-        changed = true;
-      }
-      if (pData.canViewAllHelpdeskHistory === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canViewAllHelpdeskHistory = isSuper;
-        changed = true;
-      }
-      if (pData.canViewHelpdeskBrowserHistory === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canViewHelpdeskBrowserHistory = isSuper;
-        changed = true;
-      }
-      if (pData.canViewHelpdeskCredentials === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskCredentials =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canRunHelpdeskDiagnostics));
-        changed = true;
-      }
-      if (pData.canManageHelpdeskCredentials === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canManageHelpdeskCredentials =
-          isSuper ||
-          isHelpdesk ||
-          (Boolean(pData.canViewHelpdeskCredentials) && Boolean(pData.canExecuteHelpdeskActions));
-        changed = true;
-      }
-      if (pData.canExecuteHelpdeskCommands === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canExecuteHelpdeskCommands = isSuper;
-        changed = true;
-      }
-      if (pData.canViewHelpdeskUsers === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskUsers =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskGroups === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskGroups =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskAdReport === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskAdReport =
-          isSuper ||
-          isHelpdesk ||
-          Boolean(pData.canViewHelpdeskUsers) ||
-          Boolean(pData.canViewHelpdeskGroups) ||
-          Boolean(pData.canViewHelpdeskAdAudit) ||
-          (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHomeDashboard === undefined) {
-        pData.canViewHomeDashboard = true;
-        changed = true;
-      }
-      if (pData.canViewHelpdeskAdAudit === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskAdAudit =
-          isSuper ||
-          isHelpdesk ||
-          Boolean(pData.canViewHelpdeskUsers) ||
-          Boolean(pData.canViewHelpdeskGroups) ||
-          (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskAdInvestigator === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskAdInvestigator =
-          isSuper ||
-          isHelpdesk ||
-          Boolean(pData.canViewHelpdeskAdAudit) ||
-          Boolean(pData.canViewHelpdeskUsers) ||
-          Boolean(pData.canViewHelpdeskGroups) ||
-          (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskAdGpo === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskAdGpo =
-          isSuper ||
-          isHelpdesk ||
-          Boolean(pData.canViewHelpdeskAdAudit) ||
-          Boolean(pData.canViewHelpdeskUsers) ||
-          Boolean(pData.canViewHelpdeskGroups) ||
-          (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskAdComputers === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskAdComputers =
-          isSuper ||
-          isHelpdesk ||
-          Boolean(pData.canViewHelpdeskAdAudit) ||
-          Boolean(pData.canViewHelpdeskUsers) ||
-          Boolean(pData.canViewHelpdeskGroups) ||
-          (Boolean(pData.canViewHelpdesk) && Boolean(pData.canInspectHelpdeskDomainUsers));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskAdGroupChanges === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskAdGroupChanges =
-          isSuper || isHelpdesk || Boolean(pData.canViewHelpdeskAdInvestigator);
-        changed = true;
-      }
-      if (pData.canViewHelpdeskSwitchLocator === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskSwitchLocator =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canRunHelpdeskDiagnostics));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskFortigate === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskFortigate =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canRunHelpdeskDiagnostics));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskFortigateMonitor === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewHelpdeskFortigateMonitor =
-          isSuper || isHelpdesk || Boolean(pData.canViewHelpdeskFortigate);
-        changed = true;
-      }
-      if (pData.canExportHelpdeskFortigateReports === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canExportHelpdeskFortigateReports = isSuper;
-        changed = true;
-      }
-      if (pData.canViewManageEngineSdp === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewManageEngineSdp =
-          isSuper || isHelpdesk || Boolean(pData.canViewHelpdesk);
-        changed = true;
-      }
-      if (pData.canViewManageEngineAssets === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewManageEngineAssets =
-          isSuper || isHelpdesk || Boolean(pData.canViewManageEngineSdp);
-        changed = true;
-      }
-      if (pData.canManageManageEngineSdpTickets === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canManageManageEngineSdpTickets =
-          isSuper ||
-          isHelpdesk ||
-          (Boolean(pData.canViewManageEngineSdp) && Boolean(pData.canExecuteHelpdeskActions));
-        changed = true;
-      }
-      if (pData.canViewVoipImagicle === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canViewVoipImagicle =
-          isSuper || isHelpdesk || Boolean(pData.canViewHelpdesk) || Boolean(pData.canViewManageEngineSdp);
-        changed = true;
-      }
-      if (pData.canExportVoipImagicleReports === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        pData.canExportVoipImagicleReports = isSuper;
-        changed = true;
-      }
-      if (pData.canUnlockHelpdeskDomainUsers === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        pData.canUnlockHelpdeskDomainUsers =
-          isSuper ||
-          isHelpdesk ||
-          (Boolean(pData.canViewHelpdeskUsers) && Boolean(pData.canExecuteHelpdeskActions));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskHealthTab === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        const diagAllowed =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canRunHelpdeskDiagnostics));
-        pData.canViewHelpdeskHealthTab = diagAllowed;
-        pData.canViewHelpdeskLoginsTab = diagAllowed;
-        pData.canViewHelpdeskDisksSharesTab = diagAllowed;
-        pData.canViewHelpdeskUserProfilesTab = diagAllowed;
-        pData.canViewHelpdeskHardwareTab = diagAllowed;
-        pData.canViewHelpdeskNetworkTab = diagAllowed;
-        pData.canViewHelpdeskSwitchPortTab = diagAllowed;
-        pData.canViewHelpdeskPrintersTab = diagAllowed;
-        pData.canViewHelpdeskProgramsTab = diagAllowed;
-        pData.canViewHelpdeskRegionFontsTab = diagAllowed;
-        pData.canViewHelpdeskSecurityAvTab = diagAllowed;
-        pData.canViewHelpdeskBrowserManageTab = diagAllowed;
-        pData.canViewHelpdeskMaintenanceTab =
-          diagAllowed ||
-          (Boolean(pData.canViewHelpdesk) &&
-            Boolean(
-              pData.canRunHelpdeskSystemRepair || pData.canRunHelpdeskGpupdate || pData.canInspectHelpdeskDomainUsers
-            ));
-        pData.canViewHelpdeskBatteryTab = diagAllowed;
-        pData.canViewHelpdeskServicesStartupTab = diagAllowed;
-        pData.canViewHelpdeskDiagnosticsTab = diagAllowed;
-        pData.canViewHelpdeskUpdatesTab = diagAllowed;
-        pData.canViewHelpdeskHistoryTab = isSuper || isHelpdesk || Boolean(pData.canViewHelpdesk);
-        changed = true;
-      }
-      if (pData.canInstallHelpdeskSoftware === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        const programsAllowed =
-          pData.canViewHelpdeskProgramsTab !== undefined
-            ? Boolean(pData.canViewHelpdeskProgramsTab)
-            : Boolean(pData.canViewHelpdesk) && Boolean(pData.canRunHelpdeskDiagnostics);
-        pData.canInstallHelpdeskSoftware =
-          isSuper || isHelpdesk || (programsAllowed && Boolean(pData.canExecuteHelpdeskActions));
-        changed = true;
-      }
-      if (pData.canViewHelpdeskCertificatesTab === undefined || pData.canManageHelpdeskCertificates === undefined) {
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const isHelpdesk = r.id === 'policy-helpdesk' || r.id === 'policy-helpdesk-tech';
-        const diagAllowed =
-          isSuper || isHelpdesk || (Boolean(pData.canViewHelpdesk) && Boolean(pData.canRunHelpdeskDiagnostics));
-        if (pData.canViewHelpdeskCertificatesTab === undefined) {
-          pData.canViewHelpdeskCertificatesTab = diagAllowed;
-          changed = true;
-        }
-        if (pData.canManageHelpdeskCertificates === undefined) {
-          pData.canManageHelpdeskCertificates =
-            isSuper ||
-            isHelpdesk ||
-            (Boolean(pData.canViewHelpdeskCertificatesTab) && Boolean(pData.canExecuteHelpdeskActions));
-          changed = true;
-        }
-      }
-      if (pData.targetHelpdeskIpScope === undefined) {
-        pData.targetHelpdeskIpScope = 'all';
-        pData.allowedHelpdeskIps = Array.isArray(pData.allowedHelpdeskIps) ? pData.allowedHelpdeskIps : [];
-        pData.blockedHelpdeskIps = Array.isArray(pData.blockedHelpdeskIps) ? pData.blockedHelpdeskIps : [];
-        pData.targetHelpdeskAdScope = 'all';
-        pData.allowedHelpdeskAdGroups = Array.isArray(pData.allowedHelpdeskAdGroups) ? pData.allowedHelpdeskAdGroups : [];
-        pData.allowedHelpdeskAdUsers = Array.isArray(pData.allowedHelpdeskAdUsers) ? pData.allowedHelpdeskAdUsers : [];
-        pData.blockedHelpdeskAdUsers = Array.isArray(pData.blockedHelpdeskAdUsers) ? pData.blockedHelpdeskAdUsers : [];
-        pData.blockedHelpdeskAdGroups = Array.isArray(pData.blockedHelpdeskAdGroups) ? pData.blockedHelpdeskAdGroups : [];
-        pData.blockedHelpdeskLocalUsers = Array.isArray(pData.blockedHelpdeskLocalUsers) ? pData.blockedHelpdeskLocalUsers : [];
-        changed = true;
-      }
-      if (changed) {
-        await client.query('UPDATE access_policies SET policy_data = $1 WHERE id = $2', [JSON.stringify(pData), r.id]);
-      }
-    }
   } catch (err: any) {
     console.warn('[Database Sync Notice] Access Policies sync notice:', err.message);
   }
 
-  // 5. Sync Devices
-  try {
-    const devCountRes = await client.query('SELECT count(*) as count FROM devices');
-    if (parseInt(devCountRes.rows[0]?.count || '0', 10) === 0) {
-      const devicesToSeed = (initialData.devices && initialData.devices.length > 0)
-        ? initialData.devices
-        : loadInitialDevices();
-      for (const d of devicesToSeed) {
-        const seedSshPass = d.ssh_password
-          ? (d.ssh_password.startsWith('enc:v1:') ? d.ssh_password : encryptServerSecret(d.ssh_password))
-          : (d.connection && d.connection.password ? (d.connection.password.startsWith('enc:v1:') ? d.connection.password : encryptServerSecret(d.connection.password)) : null);
-        const seedEnablePass = d.enable_password
-          ? (d.enable_password.startsWith('enc:v1:') ? d.enable_password : encryptServerSecret(d.enable_password))
-          : null;
-
-        await client.query(
-          `INSERT INTO devices (
-            id, name, ip, type, model, platform, role, connection_mode, ssh_host, ssh_port, ssh_username,
-            is_online, latency_ms, mac_address, uptime_str, ports, building, floor, unit, rack, section, location, hierarchy_id,
-            ssh_password, enable_password
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
-          ON CONFLICT (id) DO UPDATE SET
-            building = EXCLUDED.building,
-            floor = EXCLUDED.floor,
-            unit = EXCLUDED.unit,
-            rack = EXCLUDED.rack,
-            section = EXCLUDED.section,
-            location = EXCLUDED.location,
-            hierarchy_id = EXCLUDED.hierarchy_id,
-            ssh_password = CASE WHEN EXCLUDED.ssh_password IS NOT NULL AND EXCLUDED.ssh_password <> '' THEN EXCLUDED.ssh_password ELSE devices.ssh_password END,
-            enable_password = CASE WHEN EXCLUDED.enable_password IS NOT NULL AND EXCLUDED.enable_password <> '' THEN EXCLUDED.enable_password ELSE devices.enable_password END`,
-          [
-            d.id,
-            d.name,
-            d.ip,
-            d.type || 'switch',
-            d.model || '',
-            d.platform || 'cisco_ios_xe',
-            d.role || '',
-            d.connection_mode || 'simulator',
-            d.ssh_host || d.ip,
-            d.ssh_port || 22,
-            d.ssh_username || 'admin',
-            d.is_online !== undefined ? d.is_online : true,
-            typeof d.latency_ms === 'number' && Number.isFinite(d.latency_ms) ? d.latency_ms : null,
-            d.mac || d.mac_address || '',
-            d.uptime || '',
-            JSON.stringify(d.ports || []),
-            d.building || '',
-            d.floor || '',
-            d.unit || '',
-            d.rack || '',
-            d.section || '',
-            d.location || '',
-            d.hierarchy_id || '',
-            seedSshPass,
-            seedEnablePass,
-          ]
-        );
-
-        await client.query(
-          `INSERT INTO device_placements (id, device_id, building, floor, unit, rack, section, location, hierarchy_id, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)
-           ON CONFLICT (id) DO UPDATE SET
-             building = EXCLUDED.building,
-             floor = EXCLUDED.floor,
-             unit = EXCLUDED.unit,
-             rack = EXCLUDED.rack,
-             section = EXCLUDED.section,
-             location = EXCLUDED.location,
-             hierarchy_id = EXCLUDED.hierarchy_id,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            `placement-${d.id}`,
-            d.id,
-            d.building || '',
-            d.floor || '',
-            d.unit || '',
-            d.rack || '',
-            d.section || '',
-            d.location || '',
-            d.hierarchy_id || '',
-          ]
-        );
-      }
-    }
-  } catch (err: any) {
-    console.warn('[Database Sync Notice] Devices sync notice:', err.message);
-  }
-
-  // 6. Sync Device Groups
-  try {
-    const devGroupCountRes = await client.query('SELECT count(*) as count FROM device_groups');
-    if (parseInt(devGroupCountRes.rows[0]?.count || '0', 10) === 0) {
-      const devGroupsToSeed = (initialData.device_groups && initialData.device_groups.length > 0)
-        ? initialData.device_groups
-        : DEFAULT_DEVICE_GROUPS;
-      for (const dg of devGroupsToSeed) {
-        await client.query(
-          `INSERT INTO device_groups (id, name, description, color, icon, device_ids)
-           VALUES ($1, $2, $3, $4, $5, $6)
-           ON CONFLICT (id) DO NOTHING`,
-          [dg.id, dg.name, dg.description, dg.color, dg.icon, JSON.stringify(dg.deviceIds || dg.device_ids || [])]
-        );
-      }
-    }
-  } catch (err: any) {
-    console.warn('[Database Sync Notice] Device Groups sync notice:', err.message);
-  }
-
-  // 7. Sync Topology Hierarchy
-  try {
-    const hierCountRes = await client.query('SELECT count(*) as count FROM topology_hierarchy');
-    if (parseInt(hierCountRes.rows[0]?.count || '0', 10) === 0) {
-      const hierToSeed = (Array.isArray(initialData.topology_hierarchy) && initialData.topology_hierarchy.length > 0)
-        ? initialData.topology_hierarchy
-        : [];
-      for (const h of hierToSeed) {
-        await client.query(
-          `INSERT INTO topology_hierarchy (id, type, parent_id, name, description, metadata)
-           VALUES ($1, $2, $3, $4, $5, $6)
-           ON CONFLICT (id) DO NOTHING`,
-          [h.id, h.type, h.parentId || h.parent_id || null, h.name, h.description, JSON.stringify(h.metadata || {})]
-        );
-      }
-    }
-  } catch (err: any) {
-    console.warn('[Database Sync Notice] Topology Hierarchy sync notice:', err.message);
-  }
-
-  // 8. Sync Node Positions
-  try {
-    const nodePosCountRes = await client.query('SELECT count(*) as count FROM node_positions');
-    if (parseInt(nodePosCountRes.rows[0]?.count || '0', 10) === 0) {
-      const defaultPositions = (initialData.node_positions && initialData.node_positions['default']) || DEFAULT_NODE_POSITIONS['default'];
-      for (const [nodeId, coords] of Object.entries(defaultPositions)) {
-        await client.query(
-          `INSERT INTO node_positions (map_id, node_id, x, y)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (map_id, node_id) DO NOTHING`,
-          ['default', nodeId, (coords as any).x, (coords as any).y]
-        );
-      }
-    }
-  } catch (err: any) {
-    console.warn('[Database Sync Notice] Node Positions sync notice:', err.message);
-  }
+  // 5-8. Legacy device/group/topology seeders removed in BasePanel zero-state build.
 
   // 9. Sync Active Directory Config
   try {
@@ -3783,6 +3089,112 @@ export async function initDatabase(): Promise<void> {
       await client.query("CREATE INDEX IF NOT EXISTS idx_panel_user_sessions_user ON panel_user_sessions(LOWER(username), logged_in_at DESC)");
       await client.query("CREATE INDEX IF NOT EXISTS idx_panel_user_sessions_uid ON panel_user_sessions(LOWER(user_id), logged_in_at DESC)");
       await client.query("CREATE INDEX IF NOT EXISTS idx_panel_user_sessions_status ON panel_user_sessions(status, expires_at)");
+
+      // 39. One-time Idempotent BasePanel Zero-State Cleanup Migration (basepanel_zero_reset_v2)
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS panel_migrations (
+          id VARCHAR(128) PRIMARY KEY,
+          applied_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      const zeroResetCheck = await client.query(
+        "SELECT 1 FROM panel_migrations WHERE id = 'basepanel_zero_reset_v2' LIMIT 1"
+      );
+      if (zeroResetCheck.rows.length === 0) {
+        console.log('[Database Migration] Applying one-time BasePanel zero-state cleanup (basepanel_zero_reset_v2)...');
+        await client.query('DELETE FROM comms_notifications').catch(() => {});
+        await client.query('DELETE FROM comms_messages').catch(() => {});
+        await client.query('DELETE FROM comms_channel_members').catch(() => {});
+        await client.query('DELETE FROM comms_channels').catch(() => {});
+        await client.query('DELETE FROM access_policies').catch(() => {});
+        await client.query("DELETE FROM user_groups WHERE id = 'group-readonly'").catch(() => {});
+        await client.query('DELETE FROM audit_logs').catch(() => {});
+        await client.query('DELETE FROM portal_audit_logs').catch(() => {});
+        await client.query('DELETE FROM device_command_audit_logs').catch(() => {});
+        await client.query('DELETE FROM action_approval_requests').catch(() => {});
+        await client.query('DELETE FROM action_approval_grants').catch(() => {});
+        await client.query('DELETE FROM auth_blocklist').catch(() => {});
+        await client.query(
+          "DELETE FROM scheduled_backup_jobs WHERE id = 'job-servers-fleet' OR scope IN ('servers_only', 'devices_topology', 'templates_only')"
+        ).catch(() => {});
+
+        try {
+          const adRow = await client.query("SELECT config_data FROM ad_config WHERE id = 'primary' LIMIT 1");
+          const rawAd = adRow.rows[0]?.config_data;
+          const parsedAd = typeof rawAd === 'string' ? JSON.parse(rawAd) : rawAd;
+          if (parsedAd && isLegacyMockAdSeed(parsedAd)) {
+            await client.query(
+              `UPDATE ad_config SET config_data = $1, updated_at = CURRENT_TIMESTAMP WHERE id = 'primary'`,
+              [JSON.stringify(DEFAULT_AD_CONFIG)]
+            );
+          }
+        } catch {}
+
+        try {
+          const gsRow = await client.query("SELECT settings FROM panel_general_settings WHERE id = 'default' LIMIT 1");
+          if (gsRow.rows[0]?.settings) {
+            const gs = typeof gsRow.rows[0].settings === 'string' ? JSON.parse(gsRow.rows[0].settings) : gsRow.rows[0].settings;
+            if (gs && typeof gs === 'object') {
+              let changed = false;
+              if (typeof gs.panelTitle === 'string' && /nettopology/i.test(gs.panelTitle)) {
+                gs.panelTitle = 'BasePanel';
+                changed = true;
+              }
+              if (typeof gs.panelSubtitle === 'string' && /network discovery/i.test(gs.panelSubtitle)) {
+                gs.panelSubtitle = 'Enterprise Control & Management Panel';
+                changed = true;
+              }
+              if (changed) {
+                await client.query(
+                  `UPDATE panel_general_settings SET settings = $1, updated_at = CURRENT_TIMESTAMP WHERE id = 'default'`,
+                  [JSON.stringify(gs)]
+                );
+              }
+            }
+          }
+        } catch {}
+
+        try {
+          const emRow = await client.query("SELECT config_data FROM email_config WHERE id = 'primary' LIMIT 1");
+          if (emRow.rows[0]?.config_data) {
+            const em = typeof emRow.rows[0].config_data === 'string' ? JSON.parse(emRow.rows[0].config_data) : emRow.rows[0].config_data;
+            if (em && typeof em === 'object' && typeof em.from_name === 'string' && /nettopology/i.test(em.from_name)) {
+              em.from_name = 'BasePanel Alerts';
+              await client.query(
+                `UPDATE email_config SET config_data = $1, updated_at = CURRENT_TIMESTAMP WHERE id = 'primary'`,
+                [JSON.stringify(em)]
+              );
+            }
+          }
+        } catch {}
+
+        await client.query(
+          `UPDATE users SET email = 'admin@basepanel.internal' WHERE LOWER(email) = 'admin@nettopology.internal'`
+        ).catch(() => {});
+        await client.query(
+          `UPDATE users SET full_name = 'مدیر ارشد سیستم (Super Administrator)' WHERE full_name = 'مدیر ارشد شبکه (Network Administrator)'`
+        ).catch(() => {});
+
+        // Also clear in-memory fallback snapshot before syncFallbackToPostgres runs
+        initialData.access_policies = [];
+        initialData.user_groups = (initialData.user_groups || []).filter((g: any) => g && g.id !== 'group-readonly');
+        initialData.comms_notifications = [];
+        initialData.comms_messages = [];
+        initialData.comms_channels = [];
+        initialData.comms_channel_members = [];
+        initialData.audit_logs = [];
+        initialData.portal_audit_logs = [];
+        initialData.device_command_audit_logs = [];
+        initialData.action_approval_requests = [];
+        initialData.action_approval_grants = [];
+        initialData.auth_blocklist = [];
+        saveFallbackStore(initialData);
+
+        await client.query(
+          "INSERT INTO panel_migrations (id) VALUES ('basepanel_zero_reset_v2') ON CONFLICT (id) DO NOTHING"
+        );
+        console.log('[Database Migration] BasePanel zero-state cleanup (basepanel_zero_reset_v2) completed.');
+      }
     } catch {}
 
     // Synchronize all fallback records into PostgreSQL
@@ -4258,8 +3670,8 @@ export async function saveUser(userData: any): Promise<any> {
       password_hash: hasNewPassword ? newPasswordHash : prev.password_hash,
       password_salt: hasNewPassword ? newPasswordSalt : prev.password_salt,
       full_name: (userData.fullName || prev.full_name || rawUsername).trim(),
-      email: (userData.email || prev.email || `${cleanUser}@nettopology.internal`).trim(),
-      role: userData.role || prev.role || 'NOC Analyst',
+      email: (userData.email || prev.email || `${cleanUser}@basepanel.internal`).trim(),
+      role: userData.role || prev.role || 'Super Administrator',
       user_type: userData.userType || prev.user_type || 'local',
       status: userData.status || prev.status || 'active',
       group_ids: Array.isArray(userData.groupIds) ? userData.groupIds : (prev.group_ids || []),
@@ -4276,8 +3688,8 @@ export async function saveUser(userData: any): Promise<any> {
       password_hash: p.hash,
       password_salt: p.salt,
       full_name: (userData.fullName || rawUsername).trim(),
-      email: (userData.email || `${cleanUser}@nettopology.internal`).trim(),
-      role: userData.role || 'NOC Analyst',
+      email: (userData.email || `${cleanUser}@basepanel.internal`).trim(),
+      role: userData.role || 'Super Administrator',
       user_type: userData.userType || 'local',
       status: userData.status || 'active',
       group_ids: Array.isArray(userData.groupIds) ? userData.groupIds : [],
@@ -5189,54 +4601,41 @@ export async function getAccessPolicies(): Promise<any[]> {
   if (accessPoliciesRamCache && accessPoliciesRamCache.expiresAt > Date.now()) {
     return accessPoliciesRamCache.data;
   }
+  const mapCleanPolicy = (r: any) => {
+    const pData =
+      typeof r.policy_data === 'string'
+        ? safeParseJsonValue<Record<string, any>>(r.policy_data, {})
+        : r.policy_data && typeof r.policy_data === 'object'
+        ? r.policy_data
+        : {};
+    const merged = {
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      priority: r.priority,
+      isBuiltin: r.isBuiltin ?? r.is_builtin ?? false,
+      ...pData,
+    };
+    const isSuper = merged.id === 'policy-super-admin';
+    return {
+      ...merged,
+      canViewLogs: merged.canViewLogs !== undefined ? Boolean(merged.canViewLogs) : isSuper,
+      canViewSettings: merged.canViewSettings !== undefined ? Boolean(merged.canViewSettings) : isSuper,
+      canCheckUpdate: merged.canCheckUpdate !== undefined ? Boolean(merged.canCheckUpdate) : isSuper,
+      canPerformUpdate: merged.canPerformUpdate !== undefined ? Boolean(merged.canPerformUpdate) : isSuper,
+      canExportBackup: merged.canExportBackup !== undefined ? Boolean(merged.canExportBackup) : isSuper,
+      canImportBackup: merged.canImportBackup !== undefined ? Boolean(merged.canImportBackup) : isSuper,
+      canSendCommunications: merged.canSendCommunications !== undefined ? Boolean(merged.canSendCommunications) : true,
+      canSendAnnouncements: merged.canSendAnnouncements !== undefined ? Boolean(merged.canSendAnnouncements) : isSuper,
+      canApproveActions: merged.canApproveActions !== undefined ? Boolean(merged.canApproveActions) : isSuper,
+      approvalWorkflowStages: Array.isArray(merged.approvalWorkflowStages) ? merged.approvalWorkflowStages : [],
+    };
+  };
+
   if (isPostgresReady && pool) {
     try {
       const res = await pool.query('SELECT * FROM access_policies ORDER BY priority ASC, created_at ASC');
-      const mapped = res.rows.map((r) => {
-        const pData = safeParseJsonValue<Record<string, any>>(r.policy_data, {});
-        const defaultPerms = pData.defaultServerPermissions || (
-          r.id === 'policy-super-admin' || (r.priority || 0) >= 100
-            ? { terminal: true, file_explorer: true, server_management: true, web_management: true, database_management: true, power_control: true, edit_properties: true, delete_server: true, session_recordings: true }
-            : r.id === 'policy-noc-observer'
-            ? { terminal: false, file_explorer: false, server_management: true, web_management: true, database_management: true, power_control: false, edit_properties: false, delete_server: false, session_recordings: false }
-            : { terminal: false, file_explorer: true, server_management: true, web_management: false, database_management: false, power_control: false, edit_properties: false, delete_server: false, session_recordings: false }
-        );
-        const defaultDevicePerms = pData.defaultDevicePermissions || (
-          r.id === 'policy-super-admin' || (r.priority || 0) >= 100
-            ? { web_configs: true, terminal: true, apply_template: true, device_note: true, edit_properties: true, ping_keepalive: true, inspect_ports: true, write_memory: true, delete_device: true, port_power: true, port_mode: true, port_vlan: true, port_security: true, port_description: true, port_bridge: true, port_speed: true, port_cable_test: true }
-            : r.id === 'policy-noc-observer'
-            ? { web_configs: true, terminal: false, apply_template: false, device_note: true, edit_properties: false, ping_keepalive: true, inspect_ports: true, write_memory: false, delete_device: false, port_power: false, port_mode: false, port_vlan: false, port_security: false, port_description: false, port_bridge: false, port_speed: false, port_cable_test: true }
-            : { web_configs: true, terminal: false, apply_template: false, device_note: true, edit_properties: false, ping_keepalive: true, inspect_ports: true, write_memory: false, delete_device: false, port_power: false, port_mode: false, port_vlan: false, port_security: false, port_description: false, port_bridge: false, port_speed: false, port_cable_test: true }
-        );
-        const isSuper = r.id === 'policy-super-admin' || (r.priority || 0) >= 100;
-        const canCheck = pData.canCheckUpdate !== undefined ? Boolean(pData.canCheckUpdate) : isSuper;
-        const canPerform = pData.canPerformUpdate !== undefined ? Boolean(pData.canPerformUpdate) : isSuper;
-        const canBulkConfig = pData.canBulkConfigureDevices !== undefined ? Boolean(pData.canBulkConfigureDevices) : isSuper;
-        const canBulkConfigServers = pData.canBulkConfigureServers !== undefined ? Boolean(pData.canBulkConfigureServers) : isSuper;
-        const canManageNav = pData.canManageNavigationGovernance !== undefined ? Boolean(pData.canManageNavigationGovernance) : isSuper;
-        return {
-          id: r.id,
-          name: r.name,
-          description: r.description,
-          priority: r.priority,
-          isBuiltin: r.is_builtin,
-          ...pData,
-          canCheckUpdate: canCheck,
-          canPerformUpdate: canPerform,
-          canBulkConfigureDevices: canBulkConfig,
-          canBulkConfigureServers: canBulkConfigServers,
-          canManageNavigationGovernance: canManageNav,
-          defaultServerPermissions: defaultPerms,
-          perServerPermissions: pData.perServerPermissions || {},
-          defaultDevicePermissions: defaultDevicePerms,
-          perDevicePermissions: pData.perDevicePermissions || {},
-          defaultServerApprovalRules: pData.defaultServerApprovalRules || {},
-          perServerApprovalRules: pData.perServerApprovalRules || {},
-          defaultDeviceApprovalRules: pData.defaultDeviceApprovalRules || {},
-          perDeviceApprovalRules: pData.perDeviceApprovalRules || {},
-          approvalWorkflowStages: Array.isArray(pData.approvalWorkflowStages) ? pData.approvalWorkflowStages : [],
-        };
-      });
+      const mapped = res.rows.map(mapCleanPolicy);
       accessPoliciesRamCache = { data: mapped, expiresAt: Date.now() + HOT_META_CACHE_TTL_MS };
       return mapped;
     } catch (e) {
@@ -5244,51 +4643,7 @@ export async function getAccessPolicies(): Promise<any[]> {
     }
   }
   const fallback = loadFallbackStore().access_policies || [];
-  const mapped = fallback.map((p: any) => {
-    const pData = p.policy_data && typeof p.policy_data === 'object' ? p.policy_data : {};
-    const defaultPerms = p.defaultServerPermissions || pData.defaultServerPermissions || (
-      p.id === 'policy-super-admin' || (p.priority || 0) >= 100
-        ? { terminal: true, file_explorer: true, server_management: true, web_management: true, database_management: true, power_control: true, edit_properties: true, delete_server: true, session_recordings: true }
-        : p.id === 'policy-noc-observer'
-        ? { terminal: false, file_explorer: false, server_management: true, web_management: true, database_management: true, power_control: false, edit_properties: false, delete_server: false, session_recordings: false }
-        : { terminal: false, file_explorer: true, server_management: true, web_management: false, database_management: false, power_control: false, edit_properties: false, delete_server: false, session_recordings: false }
-    );
-    const defaultDevicePerms = p.defaultDevicePermissions || pData.defaultDevicePermissions || (
-      p.id === 'policy-super-admin' || (p.priority || 0) >= 100
-        ? { web_configs: true, terminal: true, apply_template: true, device_note: true, edit_properties: true, ping_keepalive: true, inspect_ports: true, write_memory: true, delete_device: true, port_power: true, port_mode: true, port_vlan: true, port_security: true, port_description: true, port_bridge: true, port_speed: true, port_cable_test: true }
-        : p.id === 'policy-noc-observer'
-        ? { web_configs: true, terminal: false, apply_template: false, device_note: true, edit_properties: false, ping_keepalive: true, inspect_ports: true, write_memory: false, delete_device: false, port_power: false, port_mode: false, port_vlan: false, port_security: false, port_description: false, port_bridge: false, port_speed: false, port_cable_test: true }
-        : { web_configs: true, terminal: false, apply_template: false, device_note: true, edit_properties: false, ping_keepalive: true, inspect_ports: true, write_memory: false, delete_device: false, port_power: false, port_mode: false, port_vlan: false, port_security: false, port_description: false, port_bridge: false, port_speed: false, port_cable_test: true }
-    );
-    const isSuper = p.id === 'policy-super-admin' || (p.priority || 0) >= 100;
-    const canCheck = p.canCheckUpdate !== undefined ? Boolean(p.canCheckUpdate) : (pData.canCheckUpdate !== undefined ? Boolean(pData.canCheckUpdate) : isSuper);
-    const canPerform = p.canPerformUpdate !== undefined ? Boolean(p.canPerformUpdate) : (pData.canPerformUpdate !== undefined ? Boolean(pData.canPerformUpdate) : isSuper);
-    const canBulkConfig = p.canBulkConfigureDevices !== undefined ? Boolean(p.canBulkConfigureDevices) : (pData.canBulkConfigureDevices !== undefined ? Boolean(pData.canBulkConfigureDevices) : isSuper);
-    const canBulkConfigServers = p.canBulkConfigureServers !== undefined ? Boolean(p.canBulkConfigureServers) : (pData.canBulkConfigureServers !== undefined ? Boolean(pData.canBulkConfigureServers) : isSuper);
-    const canManageNav = p.canManageNavigationGovernance !== undefined ? Boolean(p.canManageNavigationGovernance) : (pData.canManageNavigationGovernance !== undefined ? Boolean(pData.canManageNavigationGovernance) : isSuper);
-    return {
-      ...p,
-      ...pData,
-      canCheckUpdate: canCheck,
-      canPerformUpdate: canPerform,
-      canBulkConfigureDevices: canBulkConfig,
-      canBulkConfigureServers: canBulkConfigServers,
-      canManageNavigationGovernance: canManageNav,
-      defaultServerPermissions: defaultPerms,
-      perServerPermissions: p.perServerPermissions || pData.perServerPermissions || {},
-      defaultDevicePermissions: defaultDevicePerms,
-      perDevicePermissions: p.perDevicePermissions || pData.perDevicePermissions || {},
-      defaultServerApprovalRules: p.defaultServerApprovalRules || pData.defaultServerApprovalRules || {},
-      perServerApprovalRules: p.perServerApprovalRules || pData.perServerApprovalRules || {},
-      defaultDeviceApprovalRules: p.defaultDeviceApprovalRules || pData.defaultDeviceApprovalRules || {},
-      perDeviceApprovalRules: p.perDeviceApprovalRules || pData.perDeviceApprovalRules || {},
-      approvalWorkflowStages: Array.isArray(p.approvalWorkflowStages)
-        ? p.approvalWorkflowStages
-        : Array.isArray(pData.approvalWorkflowStages)
-        ? pData.approvalWorkflowStages
-        : [],
-    };
-  });
+  const mapped = fallback.map((p: any) => mapCleanPolicy({ ...p, policy_data: p.policy_data || p }));
   accessPoliciesRamCache = { data: mapped, expiresAt: Date.now() + HOT_META_CACHE_TTL_MS };
   return mapped;
 }
@@ -5389,7 +4744,7 @@ export async function getAuthorizedMapSubjects(): Promise<{
     badge: 'Local User',
     badge_fa: 'کاربر محلی',
     policyName: u.role || 'Local User',
-    secondaryText: u.email || `${u.username}@nettopology.internal`,
+    secondaryText: u.email || `${u.username}@basepanel.internal`,
     email: u.email,
   }));
 
@@ -8622,8 +7977,8 @@ export interface PanelGeneralSettings {
 
 export const DEFAULT_GENERAL_SETTINGS: PanelGeneralSettings = {
   panelPort: 3000,
-  panelTitle: 'NetTopology Pro',
-  panelSubtitle: 'Enterprise Network Discovery & Infrastructure Management',
+  panelTitle: 'BasePanel',
+  panelSubtitle: 'Enterprise Control & Management Panel',
   logoType: 'default',
   logoPreset: 'network',
   logoCustomUrl: '',
@@ -8723,7 +8078,7 @@ export async function saveGeneralSettings(settings: Partial<PanelGeneralSettings
     ...current,
     ...settings,
     panelPort: Number(settings.panelPort) || current.panelPort || 3000,
-    panelTitle: String(settings.panelTitle || current.panelTitle).trim() || 'NetTopology Pro',
+    panelTitle: String(settings.panelTitle || current.panelTitle).trim() || 'BasePanel',
     panelSubtitle: String(settings.panelSubtitle !== undefined ? settings.panelSubtitle : current.panelSubtitle).trim(),
     logoType: (settings.logoType as any) || current.logoType || 'default',
     logoPreset: (settings.logoPreset as any) || current.logoPreset || 'network',
@@ -8822,7 +8177,7 @@ export const DEFAULT_EMAIL_CONFIG: EmailConfig = {
   smtp_pass: '',
   has_password: false,
   from_email: '',
-  from_name: 'NetTopology Alerts',
+  from_name: 'BasePanel Alerts',
   require_auth: true,
   reject_unauthorized: false,
   allow_self_signed: true,
@@ -9683,7 +9038,7 @@ export const DEFAULT_AUDIT_REPORT_SCHEDULE: AuditReportScheduleConfig = {
   timeOfDay: '08:00',
   dayOfWeek: 1, // Monday
   dayOfMonth: 1,
-  reportTitle: 'NetTopology Enterprise Audit & Activity Report',
+  reportTitle: 'BasePanel Enterprise Audit & Activity Report',
   selectedCategories: [
     'user_management',
     'rbac_policy',
@@ -10181,8 +9536,8 @@ export function parseUserAgentDetails(rawUa: string | null | undefined): ParsedU
     browserVersion = nodeMatch[1] || '';
     deviceType = 'api_client';
     if (osName === 'Unknown') osName = 'Node.js';
-  } else if (/NetTopology/i.test(ua)) {
-    browserName = 'NetTopology Service';
+  } else if (/BasePanel|NetTopology/i.test(ua)) {
+    browserName = 'BasePanel Service';
     deviceType = 'api_client';
   } else {
     browserName = ua.slice(0, 36);

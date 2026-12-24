@@ -96,8 +96,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<PortalSubTab>('manual_dr');
 
   // RBAC Permission Check
-  const canExport = activePolicy.canExportBackup !== false && (activePolicy.id === 'policy-super-admin' || !!activePolicy.canExportBackup);
-  const canImport = activePolicy.canImportBackup === true || activePolicy.id === 'policy-super-admin';
+  const canExport = activePolicy?.canExportBackup !== false && (activePolicy?.id === 'policy-super-admin' || !!activePolicy?.canExportBackup);
+  const canImport = activePolicy?.canImportBackup === true || activePolicy?.id === 'policy-super-admin';
 
   // -------------------------------------------------------------
   // State: Export Configuration (Manual)
@@ -575,10 +575,10 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
 
       logBackupAudit({
         action: 'rollback',
-        username: activePolicy.subjectName,
-        role: activePolicy.name,
+        username: activePolicy?.subjectName || 'admin',
+        role: activePolicy?.name || 'Super Administrator',
         scope: snap.metadata?.scopeLabel || 'Rollback',
-        itemCount: snap.metadata?.counts?.devices || 0,
+        itemCount: snap.metadata?.counts?.users || 0,
         status: 'success',
         details: isEn
           ? 'Instant rollback to pre-restore safety point executed successfully.'
@@ -688,7 +688,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
               <div className="mt-2 flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-bold">{isEn ? 'Switch Role:' : 'تغییر نقش شبیه‌سازی:'}</span>
                 <select
-                  value={activePolicy.id}
+                  value={activePolicy?.id || ''}
                   onChange={(e) => onSelectSimulatedPolicy(e.target.value)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border focus:outline-none cursor-pointer max-w-full min-w-0 w-full sm:w-auto ${
                     isLightMode

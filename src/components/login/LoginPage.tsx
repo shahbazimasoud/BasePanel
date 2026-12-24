@@ -659,7 +659,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               ) : (
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-white shadow-[0_0_15px_rgba(99,102,241,0.5)] text-xs font-mono border border-white/20">
                   {(() => {
-                    const title = (generalSettings.panelTitle || 'NetTopology').trim();
+                    const title = (generalSettings.panelTitle || 'BasePanel').trim();
                     const words = title.split(/\s+/).filter(Boolean);
                     return (words.length >= 2 ? (words[0][0] + words[1][0]) : title.slice(0, 2)).toUpperCase();
                   })()}
@@ -672,11 +672,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       isLight ? 'text-slate-900' : 'text-white'
                     }`}
                   >
-                    {generalSettings.panelTitle || 'NetTopology'}
+                    {generalSettings.panelTitle || 'BasePanel'}
                   </span>
                 </div>
                 <p className={`text-[10px] font-sans ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                  {generalSettings.panelSubtitle || (isEn ? 'Enterprise Operations Center' : 'مرکز عملیات و امنیت شبکه')}
+                  {generalSettings.panelSubtitle || (isEn ? 'Enterprise Control & Management Panel' : 'سامانه یکپارچه کنترل و مدیریت سازمانی')}
                 </p>
               </div>
             </div>

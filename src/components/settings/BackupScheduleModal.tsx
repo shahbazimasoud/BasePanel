@@ -521,8 +521,8 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                 </div>
                 <div className="text-[10px] text-slate-400">
                   {isEn
-                    ? 'Strips AD bind password, SSH credentials, and SNMP strings from saved backup.'
-                    : 'حذف رمزهای عبور اکتیو دایرکتوری، SSH و SNMP قبل از ذخیره‌سازی.'}
+                    ? 'Strips AD/LDAP bind passwords and sensitive integration secrets from saved backup.'
+                    : 'حذف رمزهای عبور اکتیو دایرکتوری و کلیدهای حساس سامانه قبل از ذخیره‌سازی.'}
                 </div>
               </div>
             </label>

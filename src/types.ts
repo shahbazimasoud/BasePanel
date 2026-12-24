@@ -2104,7 +2104,7 @@ export interface BackupMetadata {
 }
 
 export interface NetworkBackupPackage {
-  format: 'nettopology-backup-v1' | 'nettopology-backup-v2';
+  format: 'basepanel-backup-v1' | 'basepanel-backup-v2' | 'nettopology-backup-v1' | 'nettopology-backup-v2';
   metadata: BackupMetadata;
   // Payload items (optionally omitted depending on scope)
   remote_servers?: any[];

@@ -12,15 +12,11 @@ import {
   addAuditLog,
   getDbStatus,
 } from './db';
-import { encryptServerSecret } from './vaultCrypto';
 import { APP_VERSION } from '../src/version';
 
 export type ServerBackupScope =
   | 'full'
-  | 'devices_topology'
-  | 'security_rbac'
-  | 'servers_only'
-  | 'templates_only';
+  | 'security_rbac';
 
 export type ServerRestoreMode = 'overwrite' | 'merge';
 
@@ -427,21 +423,9 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
       fa: 'جامع و کامل BasePanel (Full DR Package)',
       en: 'Full BasePanel Disaster Recovery Package',
     },
-    devices_topology: {
-      fa: 'جامع و کامل BasePanel (Full DR Package)',
-      en: 'Full BasePanel Disaster Recovery Package',
-    },
     security_rbac: {
       fa: 'کاربران، امنیت و سطوح دسترسی (Identity & RBAC)',
       en: 'Identity & Access Control (RBAC)',
-    },
-    servers_only: {
-      fa: 'جامع و کامل BasePanel (Full DR Package)',
-      en: 'Full BasePanel Disaster Recovery Package',
-    },
-    templates_only: {
-      fa: 'جامع و کامل BasePanel (Full DR Package)',
-      en: 'Full BasePanel Disaster Recovery Package',
     },
   };
 
@@ -507,7 +491,7 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
   if (isEncrypt && options.passphrase) {
     const { encryptedBase64, saltHex, ivHex } = encryptPayload(payloadString, options.passphrase.trim());
     const pkg = {
-      format: 'nettopology-backup-v2',
+      format: 'basepanel-backup-v2',
       metadata,
       encryptedData: encryptedBase64,
       salt: saltHex,
@@ -523,7 +507,7 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
 
   // Plain JSON package
   const pkg = {
-    format: 'nettopology-backup-v2',
+    format: 'basepanel-backup-v2',
     metadata,
     data: rawPayload,
   };
@@ -547,12 +531,6 @@ export async function createPreRestoreSafetySnapshot(reason: string = 'Pre-Resto
   const snapshotId = `snap_${Date.now()}`;
 
   const counts = {
-    servers: currentData.remote_servers?.length || 0,
-    serverCategories: currentData.server_categories?.length || 0,
-    devices: currentData.devices?.length || 0,
-    devicePlacements: currentData.device_placements?.length || 0,
-    deviceGroups: currentData.device_groups?.length || 0,
-    customMaps: currentData.custom_maps?.length || 0,
     users: currentData.users?.length || 0,
     userGroups: currentData.user_groups?.length || 0,
     accessPolicies: currentData.access_policies?.length || 0,
@@ -652,60 +630,24 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
     rawData = pkg;
   }
 
-  // Support both legacy snake_case and camelCase keys
+  // Support both snake_case and camelCase keys for active BasePanel entities
   const normalizedData: {
-    servers: any[];
-    serverCategories: any[];
-    devices: any[];
-    devicePlacements: any[];
-    deviceGroups: any[];
-    stickyNotes: any[];
-    customMaps: any[];
-    topologyHierarchy: any[];
-    nodePositions: Record<string, any>;
     users: any[];
     userGroups: any[];
     accessPolicies: any[];
     adConfig: any;
     generalSettings: any;
     auditEmailReports: any[];
+    authBlocklist: any[];
   } = {
-    servers: rawData.remote_servers || rawData.servers || [],
-    serverCategories: rawData.server_categories || rawData.serverCategories || [],
-    devices: rawData.devices || [],
-    devicePlacements: rawData.device_placements || rawData.devicePlacements || [],
-    deviceGroups: rawData.device_groups || rawData.deviceGroups || [],
-    stickyNotes: rawData.device_sticky_notes || rawData.deviceStickyNotes || [],
-    customMaps: rawData.custom_maps || rawData.customMaps || [],
-    topologyHierarchy: rawData.topology_hierarchy || rawData.topologyHierarchy || rawData.physicalHierarchy || [],
-    nodePositions: rawData.node_positions || rawData.nodePositions || {},
     users: rawData.users || rawData.localUsers || [],
     userGroups: rawData.user_groups || rawData.localGroups || [],
     accessPolicies: rawData.access_policies || rawData.accessPolicies || [],
     adConfig: rawData.ad_config || rawData.activeDirectory || null,
     generalSettings: rawData.panel_general_settings || rawData.generalSettings || null,
     auditEmailReports: rawData.audit_email_reports || rawData.auditEmailReports || [],
+    authBlocklist: rawData.auth_blocklist || [],
   };
-
-  // Encrypt cleartext device passwords with AES-256-GCM before writing to PostgreSQL & fallback store
-  for (const d of normalizedData.devices) {
-    if (d) {
-      const sp = d.ssh_password || (d.connection && d.connection.password) || (d.connection_data && d.connection_data.password);
-      if (sp && typeof sp === 'string' && sp.trim().length > 0 && !sp.startsWith('enc:v1:') && !sp.startsWith('enc:fernet:')) {
-        try {
-          d.ssh_password = encryptServerSecret(sp.trim());
-          if (d.connection) d.connection.password = d.ssh_password;
-          if (d.connection_data) d.connection_data.password = d.ssh_password;
-        } catch {}
-      }
-      const ep = d.enable_password;
-      if (ep && typeof ep === 'string' && ep.trim().length > 0 && !ep.startsWith('enc:v1:') && !ep.startsWith('enc:fernet:')) {
-        try {
-          d.enable_password = encryptServerSecret(ep.trim());
-        } catch {}
-      }
-    }
-  }
 
   // 2. Create Pre-Restore Safety Snapshot (Atomic Rollback Guarantee)
   const snapshot = await createPreRestoreSafetySnapshot(`Auto Snapshot prior to ${mode} restore`);
@@ -714,16 +656,10 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
   const pool = getPgPool();
 
   const restoredCounts = {
-    servers: normalizedData.servers.length,
-    serverCategories: normalizedData.serverCategories.length,
-    devices: normalizedData.devices.length,
-    devicePlacements: normalizedData.devicePlacements.length,
-    deviceGroups: normalizedData.deviceGroups.length,
-    stickyNotes: normalizedData.stickyNotes.length,
-    customMaps: normalizedData.customMaps.length,
     users: normalizedData.users.length,
     userGroups: normalizedData.userGroups.length,
     accessPolicies: normalizedData.accessPolicies.length,
+    auditEmailReports: normalizedData.auditEmailReports.length,
   };
 
   // 3. Atomic Execution in PostgreSQL (with Transaction BEGIN / COMMIT / ROLLBACK)
@@ -733,34 +669,6 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
       await client.query('BEGIN');
 
       if (mode === 'overwrite') {
-        // Safe foreign-key order deletion
-        if (normalizedData.stickyNotes.length > 0) {
-          await client.query('DELETE FROM device_sticky_notes');
-        }
-        if (normalizedData.devicePlacements.length > 0) {
-          await client.query('DELETE FROM device_placements');
-        }
-        if (normalizedData.devices.length > 0) {
-          await client.query('DELETE FROM devices');
-        }
-        if (normalizedData.servers.length > 0) {
-          await client.query('DELETE FROM remote_servers');
-        }
-        if (normalizedData.serverCategories.length > 0) {
-          await client.query('DELETE FROM server_categories');
-        }
-        if (normalizedData.deviceGroups.length > 0) {
-          await client.query('DELETE FROM device_groups');
-        }
-        if (normalizedData.customMaps.length > 0) {
-          await client.query('DELETE FROM custom_maps');
-        }
-        if (normalizedData.topologyHierarchy.length > 0 && Array.isArray(normalizedData.topologyHierarchy)) {
-          await client.query('DELETE FROM topology_hierarchy');
-        }
-        if (Object.keys(normalizedData.nodePositions).length > 0) {
-          await client.query('DELETE FROM node_positions');
-        }
         if (normalizedData.accessPolicies.length > 0) {
           await client.query('DELETE FROM access_policies WHERE is_builtin = FALSE');
         }
@@ -770,422 +678,6 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
         if (normalizedData.users.length > 0) {
           // Keep root admin user to prevent lockout if not included in backup
           await client.query("DELETE FROM users WHERE LOWER(username) != 'admin'");
-        }
-      }
-
-      // Helper for Upsert / Insert
-      // Server Categories
-      for (const cat of normalizedData.serverCategories) {
-        if (!cat.id || !cat.name) continue;
-        await client.query(
-          `INSERT INTO server_categories (id, name, name_fa, description, color, is_default, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
-           ON CONFLICT (id) DO UPDATE SET
-             name = EXCLUDED.name,
-             name_fa = EXCLUDED.name_fa,
-             description = EXCLUDED.description,
-             color = EXCLUDED.color,
-             is_default = EXCLUDED.is_default,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            cat.id,
-            cat.name,
-            cat.name_fa || null,
-            cat.description || null,
-            cat.color || 'indigo',
-            !!cat.is_default,
-            cat.created_at || null,
-          ]
-        );
-      }
-
-      // Remote Servers
-      for (const s of normalizedData.servers) {
-        if (!s.id || !s.name || !s.ip) continue;
-        await client.query(
-          `INSERT INTO remote_servers (
-             id, name, hostname, ip, os_type, os_distro, environment, category, role, tags,
-             ssh_port, ssh_username, ssh_password, ssh_key_path, default_shell,
-             win_protocol, win_port, win_username, win_password, win_domain, rdp_security,
-             status, cpu_cores, ram_gb, disk_gb, uptime_str, location, notes,
-             prompt_password_on_connect, installed_web_servers, installed_databases,
-             has_apache, has_nginx, has_postgresql, has_mysql,
-             postgres_port, postgres_user, postgres_password, postgres_database,
-             created_at, updated_at
-           ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-             $11, $12, $13, $14, $15,
-             $16, $17, $18, $19, $20, $21,
-             $22, $23, $24, $25, $26, $27, $28,
-             $29, $30, $31,
-             $32, $33, $34, $35,
-             $36, $37, $38, $39,
-             COALESCE($40, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP
-           ) ON CONFLICT (id) DO UPDATE SET
-             name = EXCLUDED.name,
-             hostname = EXCLUDED.hostname,
-             ip = EXCLUDED.ip,
-             os_type = EXCLUDED.os_type,
-             os_distro = EXCLUDED.os_distro,
-             environment = EXCLUDED.environment,
-             category = EXCLUDED.category,
-             role = EXCLUDED.role,
-             tags = EXCLUDED.tags,
-             ssh_port = EXCLUDED.ssh_port,
-             ssh_username = EXCLUDED.ssh_username,
-             ssh_password = COALESCE(EXCLUDED.ssh_password, remote_servers.ssh_password),
-             ssh_key_path = EXCLUDED.ssh_key_path,
-             default_shell = EXCLUDED.default_shell,
-             win_protocol = EXCLUDED.win_protocol,
-             win_port = EXCLUDED.win_port,
-             win_username = EXCLUDED.win_username,
-             win_password = COALESCE(EXCLUDED.win_password, remote_servers.win_password),
-             win_domain = EXCLUDED.win_domain,
-             rdp_security = EXCLUDED.rdp_security,
-             status = EXCLUDED.status,
-             cpu_cores = EXCLUDED.cpu_cores,
-             ram_gb = EXCLUDED.ram_gb,
-             disk_gb = EXCLUDED.disk_gb,
-             uptime_str = EXCLUDED.uptime_str,
-             location = EXCLUDED.location,
-             notes = EXCLUDED.notes,
-             prompt_password_on_connect = EXCLUDED.prompt_password_on_connect,
-             installed_web_servers = EXCLUDED.installed_web_servers,
-             installed_databases = EXCLUDED.installed_databases,
-             has_apache = EXCLUDED.has_apache,
-             has_nginx = EXCLUDED.has_nginx,
-             has_postgresql = EXCLUDED.has_postgresql,
-             has_mysql = EXCLUDED.has_mysql,
-             postgres_port = EXCLUDED.postgres_port,
-             postgres_user = EXCLUDED.postgres_user,
-             postgres_password = COALESCE(EXCLUDED.postgres_password, remote_servers.postgres_password),
-             postgres_database = EXCLUDED.postgres_database,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            s.id,
-            s.name,
-            s.hostname || '',
-            s.ip,
-            s.os_type || 'linux',
-            s.os_distro || 'Ubuntu 24.04 LTS',
-            s.environment || 'Production',
-            s.category || 'Application Server',
-            s.role || 'Web & API Backend',
-            JSON.stringify(s.tags || []),
-            s.ssh_port || 22,
-            s.ssh_username || 'root',
-            s.ssh_password || null,
-            s.ssh_key_path || '',
-            s.default_shell || 'bash',
-            s.win_protocol || 'rdp',
-            s.win_port || 3389,
-            s.win_username || 'Administrator',
-            s.win_password || '',
-            s.win_domain || '',
-            s.rdp_security || 'any',
-            s.status || 'untested',
-            s.cpu_cores || null,
-            s.ram_gb || null,
-            s.disk_gb || null,
-            s.uptime_str || '',
-            s.location || 'Datacenter A',
-            s.notes || '',
-            !!s.prompt_password_on_connect,
-            JSON.stringify(s.installed_web_servers || []),
-            JSON.stringify(s.installed_databases || []),
-            !!s.has_apache,
-            !!s.has_nginx,
-            !!s.has_postgresql,
-            !!s.has_mysql,
-            s.postgres_port || 5432,
-            s.postgres_user || 'postgres',
-            s.postgres_password || '',
-            s.postgres_database || 'postgres',
-            s.created_at || null,
-          ]
-        );
-      }
-
-      // Network Devices
-      for (const d of normalizedData.devices) {
-        if (!d.id || !d.name || !d.ip) continue;
-        let sshPass = d.ssh_password || (d.connection && d.connection.password) || (d.connection_data && d.connection_data.password) || null;
-        let enablePass = d.enable_password || null;
-
-        if (sshPass && typeof sshPass === 'string' && sshPass.trim().length > 0 && !sshPass.startsWith('enc:v1:') && !sshPass.startsWith('enc:fernet:')) {
-          try {
-            sshPass = encryptServerSecret(sshPass.trim());
-          } catch {}
-        }
-        if (enablePass && typeof enablePass === 'string' && enablePass.trim().length > 0 && !enablePass.startsWith('enc:v1:') && !enablePass.startsWith('enc:fernet:')) {
-          try {
-            enablePass = encryptServerSecret(enablePass.trim());
-          } catch {}
-        }
-
-        await client.query(
-          `INSERT INTO devices (
-             id, name, ip, type, model, platform, role, connection_mode, connection_protocol,
-             ssh_host, ssh_port, winbox_port, ssh_username, ssh_password, enable_password,
-             connection_data, ports, building, floor, unit, rack, section, location, hierarchy_id,
-             ssh_version, is_online, latency_ms, mac_address, serial_number, uptime_str,
-             last_seen, created_at, updated_at
-           ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9,
-             $10, $11, $12, $13, $14, $15,
-             $16, $17, $18, $19, $20, $21, $22, $23, $24,
-             $25, $26, $27, $28, $29, $30,
-             CURRENT_TIMESTAMP, COALESCE($31, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP
-           ) ON CONFLICT (id) DO UPDATE SET
-             name = EXCLUDED.name,
-             ip = EXCLUDED.ip,
-             type = EXCLUDED.type,
-             model = EXCLUDED.model,
-             platform = EXCLUDED.platform,
-             role = EXCLUDED.role,
-             connection_mode = EXCLUDED.connection_mode,
-             connection_protocol = EXCLUDED.connection_protocol,
-             ssh_host = EXCLUDED.ssh_host,
-             ssh_port = EXCLUDED.ssh_port,
-             winbox_port = EXCLUDED.winbox_port,
-             ssh_username = EXCLUDED.ssh_username,
-             ssh_password = COALESCE(EXCLUDED.ssh_password, devices.ssh_password),
-             enable_password = COALESCE(EXCLUDED.enable_password, devices.enable_password),
-             connection_data = EXCLUDED.connection_data,
-             ports = EXCLUDED.ports,
-             building = EXCLUDED.building,
-             floor = EXCLUDED.floor,
-             unit = EXCLUDED.unit,
-             rack = EXCLUDED.rack,
-             section = EXCLUDED.section,
-             location = EXCLUDED.location,
-             hierarchy_id = EXCLUDED.hierarchy_id,
-             ssh_version = EXCLUDED.ssh_version,
-             is_online = EXCLUDED.is_online,
-             latency_ms = EXCLUDED.latency_ms,
-             mac_address = EXCLUDED.mac_address,
-             serial_number = EXCLUDED.serial_number,
-             uptime_str = EXCLUDED.uptime_str,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            d.id,
-            d.name,
-            d.ip,
-            d.type || 'switch',
-            d.model || '',
-            d.platform || 'cisco_ios_xe',
-            d.role || 'Access Switch',
-            d.connection_mode || 'ssh',
-            d.connection_protocol || 'ssh',
-            d.ssh_host || d.ip,
-            d.ssh_port || 22,
-            d.winbox_port || 8291,
-            d.ssh_username || 'admin',
-            sshPass || null,
-            enablePass || null,
-            JSON.stringify(d.connection_data || {}),
-            JSON.stringify(d.ports || []),
-            d.building || '',
-            d.floor || '',
-            d.unit || '',
-            d.rack || '',
-            d.section || '',
-            d.location || '',
-            d.hierarchy_id || '',
-            d.ssh_version || 'legacy',
-            d.is_online !== undefined ? d.is_online : true,
-            d.latency_ms || 1.5,
-            d.mac_address || '',
-            d.serial_number || '',
-            d.uptime_str || '',
-            d.created_at || null,
-          ]
-        );
-      }
-
-      // Device Groups
-      for (const dg of normalizedData.deviceGroups) {
-        if (!dg.id || !dg.name) continue;
-        await client.query(
-          `INSERT INTO device_groups (id, name, description, color, icon, device_ids, server_ids, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
-           ON CONFLICT (id) DO UPDATE SET
-             name = EXCLUDED.name,
-             description = EXCLUDED.description,
-             color = EXCLUDED.color,
-             icon = EXCLUDED.icon,
-             device_ids = EXCLUDED.device_ids,
-             server_ids = EXCLUDED.server_ids,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            dg.id,
-            dg.name,
-            dg.description || '',
-            dg.color || 'indigo',
-            dg.icon || 'Server',
-            JSON.stringify(dg.device_ids || []),
-            JSON.stringify(dg.server_ids || []),
-            dg.created_at || null,
-          ]
-        );
-      }
-
-      // Device Placements
-      for (const dp of normalizedData.devicePlacements) {
-        if (!dp.id || !dp.device_id) continue;
-        await client.query(
-          `INSERT INTO device_placements (id, device_id, building, floor, unit, rack, section, hierarchy_id, position_u, notes, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
-           ON CONFLICT (id) DO UPDATE SET
-             device_id = EXCLUDED.device_id,
-             building = EXCLUDED.building,
-             floor = EXCLUDED.floor,
-             unit = EXCLUDED.unit,
-             rack = EXCLUDED.rack,
-             section = EXCLUDED.section,
-             hierarchy_id = EXCLUDED.hierarchy_id,
-             position_u = EXCLUDED.position_u,
-             notes = EXCLUDED.notes,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            dp.id,
-            dp.device_id,
-            dp.building || '',
-            dp.floor || '',
-            dp.unit || '',
-            dp.rack || '',
-            dp.section || '',
-            dp.hierarchy_id || '',
-            dp.position_u || null,
-            dp.notes || '',
-            dp.created_at || null,
-          ]
-        );
-      }
-
-      // Device Sticky Notes
-      for (const sn of normalizedData.stickyNotes) {
-        if (!sn.id || !sn.device_id) continue;
-        await client.query(
-          `INSERT INTO device_sticky_notes (id, device_id, title, content, color, x, y, width, view_mode, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
-           ON CONFLICT (id) DO UPDATE SET
-             title = EXCLUDED.title,
-             content = EXCLUDED.content,
-             color = EXCLUDED.color,
-             x = EXCLUDED.x,
-             y = EXCLUDED.y,
-             width = EXCLUDED.width,
-             view_mode = EXCLUDED.view_mode,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            sn.id,
-            sn.device_id,
-            sn.title || '',
-            sn.content || '',
-            sn.color || 'yellow',
-            sn.x || 100,
-            sn.y || 100,
-            sn.width || 230,
-            sn.view_mode || 'card',
-            sn.created_at || null,
-          ]
-        );
-      }
-
-      // Custom Maps
-      for (const cm of normalizedData.customMaps) {
-        if (!cm.id || !cm.name) continue;
-        await client.query(
-          `INSERT INTO custom_maps (
-             id, name, description, map_type, building_id, floor_id, unit_id, rack_id,
-             nodes, connections, viewport, metadata, visibility, owner_id, owner_name, allowed_users,
-             created_at, updated_at
-           ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8,
-             $9, $10, $11, $12, $13, $14, $15, $16,
-             COALESCE($17, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP
-           ) ON CONFLICT (id) DO UPDATE SET
-             name = EXCLUDED.name,
-             description = EXCLUDED.description,
-             map_type = EXCLUDED.map_type,
-             building_id = EXCLUDED.building_id,
-             floor_id = EXCLUDED.floor_id,
-             unit_id = EXCLUDED.unit_id,
-             rack_id = EXCLUDED.rack_id,
-             nodes = EXCLUDED.nodes,
-             connections = EXCLUDED.connections,
-             viewport = EXCLUDED.viewport,
-             metadata = EXCLUDED.metadata,
-             visibility = EXCLUDED.visibility,
-             owner_id = EXCLUDED.owner_id,
-             owner_name = EXCLUDED.owner_name,
-             allowed_users = EXCLUDED.allowed_users,
-             updated_at = CURRENT_TIMESTAMP`,
-          [
-            cm.id,
-            cm.name,
-            cm.description || '',
-            cm.map_type || 'schematic',
-            cm.building_id || null,
-            cm.floor_id || null,
-            cm.unit_id || null,
-            cm.rack_id || null,
-            JSON.stringify(cm.nodes || []),
-            JSON.stringify(cm.connections || []),
-            JSON.stringify(cm.viewport || { zoom: 1, pan: { x: 0, y: 0 } }),
-            JSON.stringify(cm.metadata || {}),
-            cm.visibility || 'public',
-            cm.owner_id || 'user-admin',
-            cm.owner_name || 'admin',
-            JSON.stringify(cm.allowed_users || []),
-            cm.created_at || null,
-          ]
-        );
-      }
-
-      // Topology Hierarchy
-      if (Array.isArray(normalizedData.topologyHierarchy)) {
-        for (const th of normalizedData.topologyHierarchy) {
-          if (!th.id || !th.name) continue;
-          await client.query(
-            `INSERT INTO topology_hierarchy (id, type, parent_id, name, description, metadata, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
-             ON CONFLICT (id) DO UPDATE SET
-               type = EXCLUDED.type,
-               parent_id = EXCLUDED.parent_id,
-               name = EXCLUDED.name,
-               description = EXCLUDED.description,
-               metadata = EXCLUDED.metadata,
-               updated_at = CURRENT_TIMESTAMP`,
-            [
-              th.id,
-              th.type || 'building',
-              th.parent_id || null,
-              th.name,
-              th.description || '',
-              JSON.stringify(th.metadata || {}),
-              th.created_at || null,
-            ]
-          );
-        }
-      }
-
-      // Node Positions
-      for (const [mapId, positions] of Object.entries(normalizedData.nodePositions)) {
-        if (typeof positions === 'object' && positions !== null) {
-          for (const [nodeId, rawCoords] of Object.entries(positions as Record<string, any>)) {
-            const coords = rawCoords as { x?: number; y?: number };
-            if (!coords || typeof coords.x !== 'number' || typeof coords.y !== 'number') continue;
-            await client.query(
-              `INSERT INTO node_positions (map_id, node_id, x, y)
-               VALUES ($1, $2, $3, $4)
-               ON CONFLICT (map_id, node_id) DO UPDATE SET
-                 x = EXCLUDED.x,
-                 y = EXCLUDED.y`,
-              [mapId, nodeId, coords.x, coords.y]
-            );
-          }
         }
       }
 
@@ -1207,8 +699,8 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
             ug.name,
             ug.description || '',
             ug.color || 'indigo',
-            JSON.stringify(ug.member_user_ids || []),
-            !!ug.is_builtin,
+            JSON.stringify(ug.member_user_ids || ug.memberIds || []),
+            !!(ug.is_builtin ?? ug.isBuiltin),
             ug.created_at || null,
           ]
         );
@@ -1233,7 +725,7 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
             pol.name,
             pol.description || '',
             pol.priority || 100,
-            !!pol.is_builtin,
+            !!(pol.is_builtin ?? pol.isBuiltin),
             JSON.stringify(policyData),
             pol.created_at || null,
           ]
@@ -1339,22 +831,13 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
     };
 
     if (mode === 'overwrite') {
-      if (normalizedData.servers.length > 0) updatedStore.remote_servers = normalizedData.servers;
-      if (normalizedData.serverCategories.length > 0) updatedStore.server_categories = normalizedData.serverCategories;
-      if (normalizedData.devices.length > 0) updatedStore.devices = normalizedData.devices;
-      if (normalizedData.devicePlacements.length > 0) updatedStore.device_placements = normalizedData.devicePlacements;
-      if (normalizedData.deviceGroups.length > 0) updatedStore.device_groups = normalizedData.deviceGroups;
-      if (normalizedData.stickyNotes.length > 0) updatedStore.device_sticky_notes = normalizedData.stickyNotes;
-      if (normalizedData.customMaps.length > 0) updatedStore.custom_maps = normalizedData.customMaps;
       if (normalizedData.users.length > 0) updatedStore.users = normalizedData.users;
       if (normalizedData.userGroups.length > 0) updatedStore.user_groups = normalizedData.userGroups;
       if (normalizedData.accessPolicies.length > 0) updatedStore.access_policies = normalizedData.accessPolicies;
       if (normalizedData.adConfig) updatedStore.ad_config = normalizedData.adConfig;
       if (normalizedData.generalSettings) updatedStore.general_settings = normalizedData.generalSettings;
-      if (Object.keys(normalizedData.nodePositions).length > 0) updatedStore.node_positions = normalizedData.nodePositions;
       if (normalizedData.auditEmailReports.length > 0) updatedStore.audit_email_reports = normalizedData.auditEmailReports;
     } else {
-      // Smart Merge into Fallback Store
       const mergeArraysById = (orig: any[] = [], incoming: any[] = []) => {
         const map = new Map<string, any>();
         for (const item of orig) if (item?.id) map.set(item.id, item);
@@ -1362,13 +845,6 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
         return Array.from(map.values());
       };
 
-      updatedStore.remote_servers = mergeArraysById(updatedStore.remote_servers, normalizedData.servers);
-      updatedStore.server_categories = mergeArraysById(updatedStore.server_categories, normalizedData.serverCategories);
-      updatedStore.devices = mergeArraysById(updatedStore.devices, normalizedData.devices);
-      updatedStore.device_placements = mergeArraysById(updatedStore.device_placements, normalizedData.devicePlacements);
-      updatedStore.device_groups = mergeArraysById(updatedStore.device_groups, normalizedData.deviceGroups);
-      updatedStore.device_sticky_notes = mergeArraysById(updatedStore.device_sticky_notes, normalizedData.stickyNotes);
-      updatedStore.custom_maps = mergeArraysById(updatedStore.custom_maps, normalizedData.customMaps);
       updatedStore.users = mergeArraysById(updatedStore.users, normalizedData.users);
       updatedStore.user_groups = mergeArraysById(updatedStore.user_groups, normalizedData.userGroups);
       updatedStore.access_policies = mergeArraysById(updatedStore.access_policies, normalizedData.accessPolicies);
@@ -1393,9 +869,9 @@ export async function restoreDatabaseBackup(options: BackupRestoreOptions): Prom
     category: 'disaster_recovery',
     target: `Mode: ${mode} (Snapshot: ${snapshot.id})`,
     status: 'success',
-    details: `Restored ${mode} DR package in ${durationMs}ms. Restored: ${restoredCounts.servers} servers, ${restoredCounts.devices} devices, ${restoredCounts.users} users.`,
+    details: `Restored ${mode} DR package in ${durationMs}ms. Restored: ${restoredCounts.users} users, ${restoredCounts.userGroups} groups, ${restoredCounts.accessPolicies} policies.`,
     ip_address: options.performedBy?.ip || '127.0.0.1',
-    user_agent: options.performedBy?.userAgent || 'NetTopology-DR-Engine',
+    user_agent: options.performedBy?.userAgent || 'BasePanel-DR-Engine',
   }).catch(() => {});
 
   const message = `عملیات بازگردانی بازیابی از فاجعه (${mode === 'overwrite' ? 'جایگزینی کامل' : 'ادغام هوشمند'}) با موفقیت انجام شد. اسنپ‌شات ایمنی پیش از بازگردانی: ${snapshot.id}`;
@@ -1441,7 +917,7 @@ export async function rollbackSafetySnapshot(snapshotId?: string): Promise<{
   // Restore the snapshot store using overwrite mode
   await restoreDatabaseBackup({
     package: {
-      format: 'nettopology-backup-v2',
+      format: 'basepanel-backup-v2',
       metadata: {
         scope: 'full',
       },
@@ -1482,16 +958,10 @@ export async function getDisasterRecoveryStatus(): Promise<{
   const snap = getLatestSafetySnapshot();
 
   const recordsCount = {
-    servers: fullData.remote_servers?.length || 0,
-    serverCategories: fullData.server_categories?.length || 0,
-    devices: fullData.devices?.length || 0,
-    devicePlacements: fullData.device_placements?.length || 0,
-    deviceGroups: fullData.device_groups?.length || 0,
-    customMaps: fullData.custom_maps?.length || 0,
     users: fullData.users?.length || 0,
     userGroups: fullData.user_groups?.length || 0,
     accessPolicies: fullData.access_policies?.length || 0,
-    stickyNotes: fullData.device_sticky_notes?.length || 0,
+    auditEmailReports: fullData.audit_email_reports?.length || 0,
   };
 
   return {

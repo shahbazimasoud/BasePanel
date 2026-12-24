@@ -535,7 +535,7 @@ export async function getDatabaseStorageInventory(): Promise<DatabaseStorageInve
   const location: DatabaseStorageLocationInfo = {
     engine: 'Fallback JSON',
     connected: false,
-    databaseName: String(dbCfg.database || 'nettopology'),
+    databaseName: String(dbCfg.database || 'basepanel'),
     schemaName: 'fallback',
     host: String(dbCfg.host || 'localhost'),
     port: Number(dbCfg.port || 5432),

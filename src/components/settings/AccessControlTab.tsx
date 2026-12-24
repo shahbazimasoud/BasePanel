@@ -256,7 +256,7 @@ export const AccessControlTab: React.FC<AccessControlTabProps> = ({
     const next = policies.filter((p) => p.id !== policy.id);
     await onSavePolicies(next);
     if (activeSimulatedPolicyId === policy.id) {
-      onSelectSimulatedPolicy('policy-super-admin');
+      onSelectSimulatedPolicy(next[0]?.id || 'actual-user');
     }
     logPortalEvent({
       category: 'rbac_policy',
@@ -424,7 +424,13 @@ export const AccessControlTab: React.FC<AccessControlTabProps> = ({
         <div className={`p-10 rounded-2xl border text-center text-xs ${cardClass}`}>
           <ShieldCheck className="w-8 h-8 mx-auto mb-2 text-slate-500" />
           <p className="text-slate-400">
-            {isEn ? 'No access policies match your filter.' : 'هیچ پالیسی دسترسی مطابق فیلتر یافت نشد.'}
+            {policies.length === 0
+              ? isEn
+                ? 'No access policies defined yet. Click "New Access Policy" to create one.'
+                : 'هیچ پالیسی دسترسی تعریف نشده است. برای ساخت پالیسی جدید روی «ایجاد پالیسی جدید» کلیک کنید.'
+              : isEn
+              ? 'No access policies match your filter.'
+              : 'هیچ پالیسی دسترسی مطابق فیلتر یافت نشد.'}
           </p>
         </div>
       ) : viewMode === 'table' ? (

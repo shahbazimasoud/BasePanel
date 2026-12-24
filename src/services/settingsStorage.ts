@@ -1,29 +1,17 @@
 import {
-  DeviceGroup,
   ActiveDirectoryConfig,
   AccessPolicy,
-  ADTestResult,
   LocalUser,
   LocalGroup,
-  ADSecurityGroup,
-  ADUser,
-  CustomTopologyStickyNote,
   PanelGeneralSettings
 } from '../types';
-import {
-  canUserViewSessionRecordings,
-  canUserManageSessionRecordingSettings,
-  isUserDomainAdmin,
-} from '../utils/rbac';
 
 export const STORAGE_KEYS = {
-  DEVICE_GROUPS: 'nettopology_device_groups_v1',
   AD_CONFIG: 'nettopology_ad_config_v1',
   ACCESS_POLICIES: 'nettopology_access_policies_v1',
   ACTIVE_SIMULATED_ROLE: 'nettopology_simulated_role_v1',
   LOCAL_USERS: 'nettopology_local_users_v1',
   LOCAL_GROUPS: 'nettopology_local_groups_v1',
-  DEVICE_STICKY_NOTES: 'nettopology_device_sticky_notes_v1',
   GENERAL_SETTINGS: 'nettopology_general_settings_v1',
   LOGIN_VISUAL_MODE: 'nettopology_login_visual_mode_v1',
   LOGIN_ANIMATION_TYPE: 'nettopology_login_anim_type_v1',
@@ -43,16 +31,6 @@ export const DEFAULT_LOCAL_GROUPS: LocalGroup[] = [
     createdAt: '2026-03-01 08:00:00',
     updatedAt: '2026-03-09 12:00:00',
     isBuiltin: true,
-  },
-  {
-    id: 'group-readonly',
-    name: 'ناظران و ممیزان (Auditors)',
-    description: 'مشاهده مرکز ممیزی، لاگ‌ها و مرکز پیام بدون دسترسی به تنظیمات سیستمی',
-    color: 'amber',
-    memberUserIds: [],
-    createdAt: '2026-03-02 09:15:00',
-    updatedAt: '2026-03-09 14:30:00',
-    isBuiltin: false,
   },
 ];
 
@@ -75,10 +53,6 @@ export const DEFAULT_LOCAL_USERS: LocalUser[] = [
 // Backward-compatibility export
 export const LOCAL_USERS: LocalUser[] = DEFAULT_LOCAL_USERS;
 
-
-// Removed legacy device groups (empty in BasePanel)
-export const DEFAULT_DEVICE_GROUPS: DeviceGroup[] = [];
-
 // Clean Initial State: Active Directory Config & Synced Objects (Authoritative in PostgreSQL)
 export const DEFAULT_AD_CONFIG: ActiveDirectoryConfig = {
   enabled: false,
@@ -98,55 +72,8 @@ export const DEFAULT_AD_CONFIG: ActiveDirectoryConfig = {
   syncedUsers: [],
 };
 
-// Initial Seed: Granular Access Policies (RBAC)
-export const DEFAULT_ACCESS_POLICIES: AccessPolicy[] = [
-  {
-    id: 'policy-super-admin',
-    name: 'مدیر ارشد سیستم (Super Administrator)',
-    description: 'دسترسی کامل به تمامی صفحات، تنظیمات، مرکز ممیزی، بکاپ، به‌روزرسانی و مدیریت کاربران BasePanel',
-    isBuiltin: true,
-    priority: 100,
-    subjectType: 'local_user',
-    subjectId: 'admin',
-    subjectName: 'Super Administrator',
-    targetScope: 'all',
-    targetGroupIds: [],
-    targetDeviceIds: [],
-    canViewLogs: true,
-    canViewSettings: true,
-    canCheckUpdate: true,
-    canPerformUpdate: true,
-    canExportBackup: true,
-    canImportBackup: true,
-    canSendCommunications: true,
-    canSendAnnouncements: true,
-    canApproveActions: true,
-    approvalWorkflowStages: [],
-  },
-  {
-    id: 'policy-auditor',
-    name: 'ناظر و ممیز سیستم (Read-Only Auditor)',
-    description: 'دسترسی مشاهده مرکز ممیزی، لاگ‌ها و دریافت پیام‌ها بدون امکان تغییر تنظیمات یا اجرای عملیات حساس',
-    isBuiltin: true,
-    priority: 20,
-    subjectType: 'local_group',
-    subjectId: 'group-readonly',
-    subjectName: 'ناظران و ممیزان (Auditors)',
-    targetScope: 'all',
-    targetGroupIds: [],
-    targetDeviceIds: [],
-    canViewLogs: true,
-    canViewSettings: false,
-    canCheckUpdate: false,
-    canPerformUpdate: false,
-    canExportBackup: false,
-    canImportBackup: false,
-    canSendCommunications: true,
-    canSendAnnouncements: false,
-    canApproveActions: false,
-    approvalWorkflowStages: [],
-  },
-];
+// Clean zero-out initial state: no pre-seeded RBAC policies
+export const DEFAULT_ACCESS_POLICIES: AccessPolicy[] = [];
 
 // ==========================================
 // Persistence & Data Access Functions
@@ -264,75 +191,17 @@ export async function syncLocalUsersFromDatabase(): Promise<LocalUser[]> {
   return loadLocalUsers();
 }
 
-export async function syncCustomMapsFromDatabase(): Promise<any[]> {
-  try {
-    const res = await fetch('/api/settings/maps');
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        localStorage.setItem('nettopology_custom_maps_v2', JSON.stringify(data));
-        return data;
-      }
-    }
-  } catch (e) {}
-  try {
-    const raw = localStorage.getItem('nettopology_custom_maps_v2');
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function persistCustomMapsToDatabase(maps: any[]): Promise<void> {
-  try {
-    localStorage.setItem('nettopology_custom_maps_v2', JSON.stringify(maps));
-    await fetch('/api/settings/maps', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(maps),
-    });
-  } catch (e) {}
-}
-
-export async function syncHierarchyFromDatabase(): Promise<any | null> {
-  try {
-    const res = await fetch('/api/settings/hierarchy');
-    if (res.ok) {
-      const data = await res.json();
-      if (data && typeof data === 'object') {
-        localStorage.setItem('nettopology_physical_hierarchy_v2', JSON.stringify(data));
-        return data;
-      }
-    }
-  } catch (e) {}
-  try {
-    const raw = localStorage.getItem('nettopology_physical_hierarchy_v2');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function persistHierarchyToDatabase(hierarchy: any): Promise<void> {
-  try {
-    localStorage.setItem('nettopology_physical_hierarchy_v2', JSON.stringify(hierarchy));
-    await fetch('/api/settings/hierarchy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(hierarchy),
-    });
-  } catch (e) {}
-}
-
 let inMemoryGroups: LocalGroup[] = [];
+let inMemoryGroupsLoaded = false;
 
 export function loadLocalGroups(): LocalGroup[] {
-  if (inMemoryGroups.length > 0) return inMemoryGroups;
+  if (inMemoryGroupsLoaded || inMemoryGroups.length > 0) return inMemoryGroups;
   return DEFAULT_LOCAL_GROUPS;
 }
 
 export function saveLocalGroups(groups: LocalGroup[]): void {
   inMemoryGroups = groups;
+  inMemoryGroupsLoaded = true;
   fetch('/api/settings/user-groups', {
     method: 'POST',
     headers: getAuthHeaders(),
@@ -345,6 +214,7 @@ export async function saveLocalGroupsToDatabase(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     inMemoryGroups = groups;
+    inMemoryGroupsLoaded = true;
     const res = await fetch('/api/settings/user-groups', {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -372,44 +242,22 @@ export async function syncLocalGroupsFromDatabase(): Promise<LocalGroup[]> {
         : Array.isArray(data?.groups)
         ? data.groups
         : [];
-      if (list.length > 0) {
-        const normalized = list.map((g: any) => ({
-          ...g,
-          memberUserIds: Array.isArray(g.memberUserIds)
-            ? g.memberUserIds
-            : Array.isArray(g.member_user_ids)
-            ? g.member_user_ids
-            : [],
-        }));
-        inMemoryGroups = normalized;
-        return normalized;
-      }
+      const normalized = list.map((g: any) => ({
+        ...g,
+        memberUserIds: Array.isArray(g.memberUserIds)
+          ? g.memberUserIds
+          : Array.isArray(g.member_user_ids)
+          ? g.member_user_ids
+          : [],
+      }));
+      inMemoryGroups = normalized;
+      inMemoryGroupsLoaded = true;
+      return normalized;
     }
   } catch (e) {
     // Offline or fallback
   }
   return loadLocalGroups();
-}
-
-let inMemoryDeviceGroups: DeviceGroup[] = [];
-
-export function loadDeviceGroups(): DeviceGroup[] {
-  if (inMemoryDeviceGroups.length > 0) return inMemoryDeviceGroups;
-  return DEFAULT_DEVICE_GROUPS;
-}
-
-export function saveDeviceGroups(groups: DeviceGroup[]): void {
-  inMemoryDeviceGroups = groups;
-  localStorage.removeItem(STORAGE_KEYS.DEVICE_GROUPS);
-  fetch('/api/settings/device-groups', {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ groups }),
-  }).catch(() => {});
-
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('nettopology_device_groups_changed', { detail: { groups } }));
-  }
 }
 
 let inMemoryAdConfig: ActiveDirectoryConfig | null = null;
@@ -494,8 +342,8 @@ export async function syncActiveDirectoryConfigFromDatabase(): Promise<ActiveDir
 // ----------------------------------------------------------------------------
 export const DEFAULT_PANEL_GENERAL_SETTINGS: PanelGeneralSettings = {
   panelPort: 3000,
-  panelTitle: 'NetTopology Pro',
-  panelSubtitle: 'Enterprise Network Discovery & Infrastructure Management',
+  panelTitle: 'BasePanel',
+  panelSubtitle: 'Enterprise Control & Management Panel',
   logoType: 'default',
   logoPreset: 'network',
   logoCustomUrl: '',
@@ -817,14 +665,17 @@ export async function syncGeneralSettingsFromDatabase(): Promise<PanelGeneralSet
 }
 
 let inMemoryPolicies: AccessPolicy[] = [];
+let inMemoryPoliciesLoaded = false;
 
 export function loadAccessPolicies(): AccessPolicy[] {
-  if (inMemoryPolicies.length > 0) return inMemoryPolicies;
+  if (inMemoryPoliciesLoaded || inMemoryPolicies.length > 0) return inMemoryPolicies;
   return DEFAULT_ACCESS_POLICIES;
 }
 
 export function saveAccessPolicies(policies: AccessPolicy[]): void {
   inMemoryPolicies = policies;
+  inMemoryPoliciesLoaded = true;
+  localStorage.removeItem(STORAGE_KEYS.ACCESS_POLICIES);
   fetch('/api/access-policies', {
     method: 'POST',
     headers: getAuthHeaders(),
@@ -847,6 +698,8 @@ export async function saveAccessPoliciesToDatabase(
     });
     if (res.ok) {
       inMemoryPolicies = policies;
+      inMemoryPoliciesLoaded = true;
+      localStorage.removeItem(STORAGE_KEYS.ACCESS_POLICIES);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('nettopology_access_policies_changed', { detail: { policies } }));
       }
@@ -871,6 +724,7 @@ export async function syncAccessPoliciesFromDatabase(): Promise<AccessPolicy[]> 
   try {
     const res = await fetch('/api/access-policies', {
       headers: getAuthHeaders(),
+      cache: 'no-store',
     });
     if (res.ok) {
       const data = await res.json();
@@ -879,109 +733,15 @@ export async function syncAccessPoliciesFromDatabase(): Promise<AccessPolicy[]> 
         : Array.isArray(data)
         ? data
         : [];
-      if (list.length > 0) {
-        inMemoryPolicies = list;
-        return list;
-      }
+      inMemoryPolicies = list;
+      inMemoryPoliciesLoaded = true;
+      localStorage.removeItem(STORAGE_KEYS.ACCESS_POLICIES);
+      return list;
     }
   } catch (e) {
     // Offline or fallback
   }
   return loadAccessPolicies();
-}
-
-export async function syncDeviceGroupsFromDatabase(): Promise<DeviceGroup[]> {
-  try {
-    const res = await fetch('/api/device-groups', {
-      headers: getAuthHeaders(),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const list = Array.isArray(data?.groups)
-        ? data.groups
-        : Array.isArray(data)
-        ? data
-        : [];
-      if (list.length > 0) {
-        const normalized = list.map((g: any) => ({
-          ...g,
-          deviceIds: Array.isArray(g.deviceIds) ? g.deviceIds : (Array.isArray(g.device_ids) ? g.device_ids : []),
-          serverIds: Array.isArray(g.serverIds) ? g.serverIds : (Array.isArray(g.server_ids) ? g.server_ids : []),
-        }));
-        inMemoryDeviceGroups = normalized;
-        localStorage.removeItem(STORAGE_KEYS.DEVICE_GROUPS);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('nettopology_device_groups_changed', { detail: { groups: normalized } }));
-        }
-        return normalized;
-      }
-    }
-  } catch (e) {
-    // Offline or fallback
-  }
-  return loadDeviceGroups();
-}
-
-export function enrichClientPolicyScope(pol: AccessPolicy): AccessPolicy {
-  if (!pol) return pol;
-  if (pol.allowedDeviceIds !== undefined && pol.allowedServerIds !== undefined) return pol;
-
-  let allowedDeviceIds: string[] | null = null;
-  let allowedServerIds: string[] | null = null;
-
-  if (pol.id === 'policy-super-admin') {
-    return { ...pol, allowedDeviceIds: null, allowedServerIds: null };
-  }
-
-  // 1. Device Scope
-  if (pol.targetScope === 'all') {
-    allowedDeviceIds = null;
-  } else if (pol.targetScope === 'groups') {
-    const grps = loadDeviceGroups();
-    const targetGroupSet = new Set((pol.targetGroupIds || []).map((id) => (id || '').trim().toLowerCase()));
-    const devSet = new Set<string>();
-    for (const g of grps) {
-      const gid = (g.id || '').trim().toLowerCase();
-      const gname = (g.name || '').trim().toLowerCase();
-      if (targetGroupSet.has(gid) || targetGroupSet.has(gname)) {
-        const dIds: string[] = Array.isArray(g.deviceIds) ? g.deviceIds : (Array.isArray((g as any).device_ids) ? (g as any).device_ids : []);
-        dIds.forEach((d) => devSet.add(d));
-      }
-    }
-    allowedDeviceIds = Array.from(devSet);
-  } else if (pol.targetScope === 'specific') {
-    allowedDeviceIds = Array.isArray(pol.targetDeviceIds) ? pol.targetDeviceIds : [];
-  } else {
-    allowedDeviceIds = [];
-  }
-
-  // 2. Server Fleet Scope (Unified Target Scope Architecture)
-  if (pol.targetScope === 'all') {
-    allowedServerIds = null;
-  } else if (pol.targetScope === 'groups') {
-    const grps = loadDeviceGroups();
-    const targetGroupSet = new Set((pol.targetGroupIds || []).map((id) => (id || '').trim().toLowerCase()));
-    const srvSet = new Set<string>();
-    for (const g of grps) {
-      const gid = (g.id || '').trim().toLowerCase();
-      const gname = (g.name || '').trim().toLowerCase();
-      if (targetGroupSet.has(gid) || targetGroupSet.has(gname)) {
-        const sIds: string[] = Array.isArray(g.serverIds) ? g.serverIds : (Array.isArray((g as any).server_ids) ? (g as any).server_ids : []);
-        sIds.forEach((s) => srvSet.add(s));
-      }
-    }
-    allowedServerIds = Array.from(srvSet);
-  } else if (pol.targetScope === 'specific') {
-    allowedServerIds = Array.isArray(pol.targetServerIds) ? pol.targetServerIds : [];
-  } else if (pol.targetServerScope === 'all') {
-    allowedServerIds = null;
-  } else if (pol.targetServerScope === 'specific' || Array.isArray(pol.targetServerIds)) {
-    allowedServerIds = Array.isArray(pol.targetServerIds) ? pol.targetServerIds : [];
-  } else {
-    allowedServerIds = [];
-  }
-
-  return { ...pol, allowedDeviceIds, allowedServerIds };
 }
 
 export function getEffectiveUserPolicy(
@@ -990,15 +750,13 @@ export function getEffectiveUserPolicy(
   localGroups: LocalGroup[] = loadLocalGroups(),
   simulatedRoleId?: string
 ): AccessPolicy {
-  // If simulated role is explicitly set and not 'none', use it for preview
   if (simulatedRoleId && simulatedRoleId !== 'none' && simulatedRoleId !== 'actual-user') {
     const simPolicy = policies.find((p) => p.id === simulatedRoleId);
-    if (simPolicy) return enrichClientPolicyScope(simPolicy);
+    if (simPolicy) return simPolicy;
   }
 
-  // If no user is logged in
   if (!user) {
-    return enrichClientPolicyScope({
+    return {
       id: 'policy-guest',
       name: 'Guest / Unauthenticated',
       description: 'Default guest permissions',
@@ -1009,50 +767,37 @@ export function getEffectiveUserPolicy(
       targetScope: 'all',
       targetGroupIds: [],
       targetDeviceIds: [],
-      canViewHomeDashboard: false,
-      canViewDashboard: false,
-      canViewTopology: false,
-      canViewDevices: false,
-      canViewPorts: false,
-      canViewScanner: false,
-      canViewTemplates: false,
-      canViewSettings: false,
-      canViewServers: false,
       canViewLogs: false,
+      canViewSettings: false,
       canCheckUpdate: false,
       canPerformUpdate: false,
-      terminalAccess: 'none',
-      canToggleAdminStatus: false,
-      canChangeVlan: false,
-      canEditDescription: false,
-      canTogglePortSecurity: false,
-      canWriteMemory: false,
-      canManageDevices: false,
-      canApplyTemplates: false,
-      canBatchOperate: false,
-    });
+      canExportBackup: false,
+      canImportBackup: false,
+      canSendCommunications: false,
+      canSendAnnouncements: false,
+      canApproveActions: false,
+      approvalWorkflowStages: [],
+    };
   }
 
   const cleanUsername = (user.username || '').trim().toLowerCase();
   const userId = (user.id || '').trim();
-  const isSuperAdmin = cleanUsername === 'admin' || (user.role || '').toLowerCase().includes('super admin');
+  const roleLower = (user.role || '').toLowerCase();
+  const isSuperAdmin =
+    cleanUsername === 'admin' ||
+    roleLower.includes('super admin') ||
+    roleLower.includes('administrator');
 
-  // Find candidate policies that match this user
   const matchingPolicies: AccessPolicy[] = [];
 
   for (const p of policies) {
     const policySubjectIds = [p.subjectId, ...(Array.isArray(p.subjectIds) ? p.subjectIds : [])]
       .filter((s) => s && typeof s === 'string' && s.trim() !== '');
 
-    // 1. Direct user match
     if (p.subjectType === 'local_user' || p.subjectType === 'ad_user') {
       const isDirectMatch = policySubjectIds.some((sId) => {
         const sSub = sId.toLowerCase();
-        return (
-          sId === userId ||
-          sSub === cleanUsername ||
-          cleanUsername.startsWith(sSub)
-        );
+        return sId === userId || sSub === cleanUsername;
       });
       if (isDirectMatch) {
         matchingPolicies.push(p);
@@ -1060,18 +805,14 @@ export function getEffectiveUserPolicy(
       }
     }
 
-    // 2. Group match
     if (p.subjectType === 'local_group' || p.subjectType === 'ad_group') {
       const userGroupIds = new Set(user.groupIds || []);
-
-      // Check if user object has this group ID
       const hasGroup = policySubjectIds.some((sId) => userGroupIds.has(sId));
       if (hasGroup) {
         matchingPolicies.push(p);
         continue;
       }
 
-      // Check if localGroup members include this user
       const matchingGroups = localGroups.filter((g) => policySubjectIds.includes(g.id));
       let isMember = false;
       for (const mg of matchingGroups) {
@@ -1088,19 +829,17 @@ export function getEffectiveUserPolicy(
     }
   }
 
-  // Sort by priority descending (highest priority wins)
   if (matchingPolicies.length > 0) {
     matchingPolicies.sort((a, b) => (b.priority || 0) - (a.priority || 0));
-    return enrichClientPolicyScope(matchingPolicies[0]);
+    return matchingPolicies[0];
   }
 
-  // Fallback: If superadmin/admin and no explicit restrictive policy found, give full access
   if (isSuperAdmin) {
-    return enrichClientPolicyScope(
+    return (
       policies.find((p) => p.id === 'policy-super-admin') || {
         id: 'policy-super-admin',
         name: 'Super Administrator',
-        description: 'Full unconstrained access',
+        description: 'Full unconstrained BasePanel access',
         priority: 100,
         subjectType: 'local_user',
         subjectId: 'admin',
@@ -1108,102 +847,24 @@ export function getEffectiveUserPolicy(
         targetScope: 'all',
         targetGroupIds: [],
         targetDeviceIds: [],
-        canViewHomeDashboard: true,
-        canViewDashboard: true,
-        canViewTopology: true,
-        canViewDevices: true,
-        canViewPorts: true,
-        canViewScanner: true,
-        canViewTemplates: true,
-        canViewSettings: true,
-        canViewServers: true,
         canViewLogs: true,
+        canViewSettings: true,
         canCheckUpdate: true,
         canPerformUpdate: true,
-        terminalAccess: 'full',
-        canToggleAdminStatus: true,
-        canChangeVlan: true,
-        canEditDescription: true,
-        canTogglePortSecurity: true,
-        canWriteMemory: true,
-        canManageDevices: true,
-        canApplyTemplates: true,
-        canBatchOperate: true,
-        canExportSchematic: true,
-        canViewHelpdesk: true,
-        canViewHelpdeskUsers: true,
-        canViewHelpdeskGroups: true,
-        canViewHelpdeskAdReport: true,
-        canViewHelpdeskAdAudit: true,
-        canViewHelpdeskAdInvestigator: true,
-        canViewHelpdeskAdGpo: true,
-        canViewHelpdeskAdComputers: true,
-        canViewHelpdeskAdGroupChanges: true,
-        canViewHelpdeskSwitchLocator: true,
-        canViewHelpdeskFortigate: true,
-        canViewHelpdeskFortigateMonitor: true,
-        canExportHelpdeskFortigateReports: true,
-        canViewManageEngineSdp: true,
-        canViewManageEngineAssets: true,
-        canManageManageEngineSdpTickets: true,
-        canViewVoipImagicle: true,
-        canExportVoipImagicleReports: true,
-        canRunHelpdeskDiagnostics: true,
-        canExecuteHelpdeskActions: true,
-        canViewHelpdeskEventViewer: true,
-        canTerminateHelpdeskProcesses: true,
-        canCleanHelpdeskTemp: true,
-        canRunHelpdeskGpupdate: true,
-        canRunHelpdeskSystemRepair: true,
-        canInspectHelpdeskDomainUsers: true,
-        canUnlockHelpdeskDomainUsers: true,
-        canPowerControlHelpdeskEndpoints: true,
-        canManageHelpdeskExceptions: true,
-        canSendHelpdeskMessage: true,
-        canViewAllHelpdeskHistory: true,
-        canViewHelpdeskBrowserHistory: true,
-        canViewHelpdeskCredentials: true,
-        canManageHelpdeskCredentials: true,
-        canExecuteHelpdeskCommands: true,
-        canInstallHelpdeskSoftware: true,
-        canManageHelpdeskCertificates: true,
-        canViewHelpdeskHealthTab: true,
-        canViewHelpdeskLoginsTab: true,
-        canViewHelpdeskDisksSharesTab: true,
-        canViewHelpdeskUserProfilesTab: true,
-        canViewHelpdeskHardwareTab: true,
-        canViewHelpdeskNetworkTab: true,
-        canViewHelpdeskSwitchPortTab: true,
-        canViewHelpdeskPrintersTab: true,
-        canViewHelpdeskProgramsTab: true,
-        canViewHelpdeskRegionFontsTab: true,
-        canViewHelpdeskSecurityAvTab: true,
-        canViewHelpdeskCertificatesTab: true,
-        canViewHelpdeskBrowserManageTab: true,
-        canViewHelpdeskMaintenanceTab: true,
-        canViewHelpdeskBatteryTab: true,
-        canViewHelpdeskServicesStartupTab: true,
-        canViewHelpdeskDiagnosticsTab: true,
-        canViewHelpdeskUpdatesTab: true,
-        canViewHelpdeskHistoryTab: true,
-        targetHelpdeskIpScope: 'all',
-        allowedHelpdeskIps: [],
-        blockedHelpdeskIps: [],
-        targetHelpdeskAdScope: 'all',
-        allowedHelpdeskAdGroups: [],
-        allowedHelpdeskAdUsers: [],
-        blockedHelpdeskAdUsers: [],
-        blockedHelpdeskAdGroups: [],
-        blockedHelpdeskLocalUsers: [],
+        canExportBackup: true,
+        canImportBackup: true,
+        canSendCommunications: true,
+        canSendAnnouncements: true,
+        canApproveActions: true,
+        approvalWorkflowStages: [],
       }
     );
   }
 
-  // Default non-admin fallback
-  return enrichClientPolicyScope({
+  return {
     id: 'policy-default-restricted',
     name: 'Restricted User',
-    description: 'Default safe view access',
+    description: 'Default safe BasePanel access',
     priority: 1,
     subjectType: 'local_user',
     subjectId: userId,
@@ -1211,94 +872,17 @@ export function getEffectiveUserPolicy(
     targetScope: 'all',
     targetGroupIds: [],
     targetDeviceIds: [],
-    canViewHomeDashboard: true,
-    canViewDashboard: true,
-    canViewTopology: true,
-    canViewDevices: true,
-    canViewPorts: false,
-    canViewScanner: false,
-    canViewTemplates: false,
-    canViewSettings: false,
-    canViewServers: false,
     canViewLogs: false,
+    canViewSettings: false,
     canCheckUpdate: false,
     canPerformUpdate: false,
-    terminalAccess: 'none',
-    canToggleAdminStatus: false,
-    canChangeVlan: false,
-    canEditDescription: false,
-    canTogglePortSecurity: false,
-    canWriteMemory: false,
-    canManageDevices: false,
-    canApplyTemplates: false,
-    canBatchOperate: false,
-    canExportSchematic: false,
-    canViewHelpdesk: false,
-    canViewHelpdeskUsers: false,
-    canViewHelpdeskGroups: false,
-    canViewHelpdeskAdReport: false,
-    canViewHelpdeskAdAudit: false,
-    canViewHelpdeskAdInvestigator: false,
-    canViewHelpdeskAdGpo: false,
-    canViewHelpdeskAdComputers: false,
-    canViewHelpdeskAdGroupChanges: false,
-    canViewHelpdeskSwitchLocator: false,
-    canViewHelpdeskFortigate: false,
-    canViewHelpdeskFortigateMonitor: false,
-    canExportHelpdeskFortigateReports: false,
-    canViewManageEngineSdp: false,
-    canViewManageEngineAssets: false,
-    canManageManageEngineSdpTickets: false,
-    canViewVoipImagicle: false,
-    canExportVoipImagicleReports: false,
-    canRunHelpdeskDiagnostics: false,
-    canExecuteHelpdeskActions: false,
-    canViewHelpdeskEventViewer: false,
-    canTerminateHelpdeskProcesses: false,
-    canCleanHelpdeskTemp: false,
-    canRunHelpdeskGpupdate: false,
-    canRunHelpdeskSystemRepair: false,
-    canInspectHelpdeskDomainUsers: false,
-    canUnlockHelpdeskDomainUsers: false,
-    canPowerControlHelpdeskEndpoints: false,
-    canManageHelpdeskExceptions: false,
-    canSendHelpdeskMessage: false,
-    canViewAllHelpdeskHistory: false,
-    canViewHelpdeskBrowserHistory: false,
-    canViewHelpdeskCredentials: false,
-    canManageHelpdeskCredentials: false,
-    canExecuteHelpdeskCommands: false,
-    canInstallHelpdeskSoftware: false,
-    canManageHelpdeskCertificates: false,
-    canViewHelpdeskHealthTab: false,
-    canViewHelpdeskLoginsTab: false,
-    canViewHelpdeskDisksSharesTab: false,
-    canViewHelpdeskUserProfilesTab: false,
-    canViewHelpdeskHardwareTab: false,
-    canViewHelpdeskNetworkTab: false,
-    canViewHelpdeskSwitchPortTab: false,
-    canViewHelpdeskPrintersTab: false,
-    canViewHelpdeskProgramsTab: false,
-    canViewHelpdeskRegionFontsTab: false,
-    canViewHelpdeskSecurityAvTab: false,
-    canViewHelpdeskCertificatesTab: false,
-    canViewHelpdeskBrowserManageTab: false,
-    canViewHelpdeskMaintenanceTab: false,
-    canViewHelpdeskBatteryTab: false,
-    canViewHelpdeskServicesStartupTab: false,
-    canViewHelpdeskDiagnosticsTab: false,
-    canViewHelpdeskUpdatesTab: false,
-    canViewHelpdeskHistoryTab: false,
-    targetHelpdeskIpScope: 'all',
-    allowedHelpdeskIps: [],
-    blockedHelpdeskIps: [],
-    targetHelpdeskAdScope: 'all',
-    allowedHelpdeskAdGroups: [],
-    allowedHelpdeskAdUsers: [],
-    blockedHelpdeskAdUsers: [],
-    blockedHelpdeskAdGroups: [],
-    blockedHelpdeskLocalUsers: [],
-  });
+    canExportBackup: false,
+    canImportBackup: false,
+    canSendCommunications: true,
+    canSendAnnouncements: false,
+    canApproveActions: false,
+    approvalWorkflowStages: [],
+  };
 }
 
 export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, user?: any): boolean {
@@ -1309,7 +893,6 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
 
   const isSuperAdmin =
     policy?.id === 'policy-super-admin' ||
-    ((policy?.priority || 0) >= 100 && policy?.targetScope === 'all') ||
     (user && (
       (user.username || '').toLowerCase() === 'admin' ||
       (user.role || '').toLowerCase().includes('super admin') ||
@@ -1320,7 +903,7 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
 
   switch (tabId) {
     case 'logs':
-      return policy?.canViewLogs !== undefined ? Boolean(policy.canViewLogs) : false;
+      return Boolean(policy?.canViewLogs);
     case 'communications':
       return policy?.canViewCommunications !== undefined ? Boolean(policy.canViewCommunications) : true;
     case 'profile-security':
@@ -1355,551 +938,6 @@ export function saveSimulatedRoleId(policyId: string): void {
   localStorage.removeItem(STORAGE_KEYS.ACTIVE_SIMULATED_ROLE);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('nettopology_simulated_role_changed', { detail: { policyId } }));
-  }
-}
-
-// ==========================================
-// Simulation & Diagnostic Helpers
-// ==========================================
-
-export async function simulateTestADConnection(cfg: ActiveDirectoryConfig): Promise<ADTestResult> {
-  const startTime = Date.now();
-  // Simulate network probe
-  await new Promise((res) => setTimeout(res, 900));
-  const latency = Math.floor(Math.random() * 4) + 1.2;
-
-  const logs = [
-    `[LDAP Probe] Initiating TCP handshake to ${cfg.server}:${cfg.port}...`,
-    `[LDAP Probe] Socket connection established in ${latency}ms.`,
-    cfg.useSsl
-      ? `[TLS/SSL] Handshake validated with Certificate Authority (Subject: CN=${cfg.server}).`
-      : `[LDAP] Cleartext LDAP connection active (Port ${cfg.port}).`,
-    `[Kerberos/Bind] Attempting simple bind for account "${cfg.bindUser}"...`,
-    `[Kerberos/Bind] Credentials accepted. Bind status: SUCCESS (0x0).`,
-    `[RootDSE] Querying Directory BaseDN "${cfg.baseDn}"...`,
-    `[Search] Root container accessible: ${cfg.groupSearchBase}`,
-    `[Search] User container accessible: ${cfg.userSearchBase}`,
-    `[Summary] Domain Controller "${cfg.domain}" is HEALTHY & SYNCHRONIZED.`,
-  ];
-
-  return {
-    success: true,
-    latency_ms: latency,
-    message: `ارتباط با اکتیو دایرکتوری ${cfg.domain} روی سرور ${cfg.server} با موفقیت برقرار شد.`,
-    serverBanner: `Microsoft Windows Server 2022 Active Directory Domain Controller (Domain: ${cfg.domain})`,
-    sslValid: cfg.useSsl,
-    bindSuccess: true,
-    logs,
-  };
-}
-
-// ==========================================
-// Device Sticky Notes Persistence (DB & Local)
-// ==========================================
-
-export async function syncDeviceNotesFromDatabase(): Promise<CustomTopologyStickyNote[]> {
-  try {
-    const token = localStorage.getItem('nettopology_auth_token_v1') || sessionStorage.getItem('nettopology_auth_token_v1');
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch('/api/settings/device-notes', { headers });
-    if (res.ok) {
-      const data = await res.json();
-      const notes: CustomTopologyStickyNote[] = Array.isArray(data?.notes)
-        ? data.notes
-        : Array.isArray(data)
-        ? data
-        : [];
-      if (Array.isArray(notes)) {
-        localStorage.setItem(STORAGE_KEYS.DEVICE_STICKY_NOTES, JSON.stringify(notes));
-        return notes;
-      }
-    }
-  } catch (e) {
-    console.warn('[Sync Device Notes Error]', e);
-  }
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DEVICE_STICKY_NOTES);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function syncNoteIntoLocalMaps(note: CustomTopologyStickyNote): void {
-  const mapKeys = ['nettopology_custom_maps_v2', 'net_topology_custom_maps_v2'];
-  const targetDevId = note.linkedDeviceId;
-  const cleanTargetDevId = targetDevId?.replace(/^hw-/, '');
-  const hwTargetDevId = cleanTargetDevId ? 'hw-' + cleanTargetDevId : undefined;
-
-  mapKeys.forEach((key) => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      const maps = JSON.parse(raw);
-      if (!Array.isArray(maps)) return;
-
-      let hasChanges = false;
-      const updatedMaps = maps.map((m: any) => {
-        if (!m) return m;
-        const currentNotes: CustomTopologyStickyNote[] = Array.isArray(m.stickyNotes) ? m.stickyNotes : [];
-        const exists = currentNotes.some(
-          (sn) =>
-            sn.id === note.id ||
-            (targetDevId &&
-              (sn.linkedDeviceId === targetDevId ||
-                sn.linkedDeviceId === cleanTargetDevId ||
-                sn.linkedDeviceId === hwTargetDevId))
-        );
-
-        let newNotes: CustomTopologyStickyNote[];
-        if (exists) {
-          hasChanges = true;
-          newNotes = currentNotes.map((sn) => {
-            if (
-              sn.id === note.id ||
-              (targetDevId &&
-                (sn.linkedDeviceId === targetDevId ||
-                  sn.linkedDeviceId === cleanTargetDevId ||
-                  sn.linkedDeviceId === hwTargetDevId))
-            ) {
-              return {
-                ...sn,
-                id: note.id,
-                title: note.title,
-                content: note.content,
-                color: note.color || sn.color,
-                updatedAt: note.updatedAt || new Date().toISOString(),
-              };
-            }
-            return sn;
-          });
-        } else {
-          // Check if map contains this device
-          const hasDevice =
-            (Array.isArray(m.deviceIds) &&
-              (m.deviceIds.includes(targetDevId) ||
-                (cleanTargetDevId && m.deviceIds.includes(cleanTargetDevId)) ||
-                (hwTargetDevId && m.deviceIds.includes(hwTargetDevId)))) ||
-            (m.devicePositions &&
-              (m.devicePositions[targetDevId!] ||
-                (cleanTargetDevId && m.devicePositions[cleanTargetDevId]) ||
-                (hwTargetDevId && m.devicePositions[hwTargetDevId])));
-
-          if (hasDevice) {
-            hasChanges = true;
-            const devPos =
-              (m.devicePositions &&
-                (m.devicePositions[targetDevId!] ||
-                  (cleanTargetDevId && m.devicePositions[cleanTargetDevId]) ||
-                  (hwTargetDevId && m.devicePositions[hwTargetDevId]))) ||
-              { x: 200, y: 150 };
-            newNotes = [
-              ...currentNotes,
-              {
-                ...note,
-                x: (devPos.x || 200) + 80,
-                y: (devPos.y || 150) + 40,
-              },
-            ];
-          } else {
-            newNotes = currentNotes;
-          }
-        }
-
-        return {
-          ...m,
-          stickyNotes: newNotes,
-        };
-      });
-
-      if (hasChanges) {
-        localStorage.setItem(key, JSON.stringify(updatedMaps));
-      }
-    } catch (e) {}
-  });
-
-  // Also sync default map sticky notes in localStorage
-  try {
-    const rawDefault = localStorage.getItem('nettopology_default_sticky_notes_v1');
-    const defaultNotes: CustomTopologyStickyNote[] = rawDefault ? JSON.parse(rawDefault) : [];
-    const exists = defaultNotes.some(
-      (sn) =>
-        sn.id === note.id ||
-        (targetDevId &&
-          (sn.linkedDeviceId === targetDevId ||
-            sn.linkedDeviceId === cleanTargetDevId ||
-            sn.linkedDeviceId === hwTargetDevId))
-    );
-
-    let updatedDefault: CustomTopologyStickyNote[];
-    if (exists) {
-      updatedDefault = defaultNotes.map((sn) => {
-        if (
-          sn.id === note.id ||
-          (targetDevId &&
-            (sn.linkedDeviceId === targetDevId ||
-              sn.linkedDeviceId === cleanTargetDevId ||
-              sn.linkedDeviceId === hwTargetDevId))
-        ) {
-          return {
-            ...sn,
-            id: note.id,
-            title: note.title,
-            content: note.content,
-            color: note.color || sn.color,
-            updatedAt: note.updatedAt || new Date().toISOString(),
-          };
-        }
-        return sn;
-      });
-    } else {
-      updatedDefault = [...defaultNotes, note];
-    }
-    localStorage.setItem('nettopology_default_sticky_notes_v1', JSON.stringify(updatedDefault));
-  } catch (e) {}
-}
-
-function removeNoteFromLocalMaps(noteId: string, deviceId?: string): void {
-  const mapKeys = ['nettopology_custom_maps_v2', 'net_topology_custom_maps_v2'];
-  const cleanTargetDevId = deviceId?.replace(/^hw-/, '');
-  const hwTargetDevId = cleanTargetDevId ? 'hw-' + cleanTargetDevId : undefined;
-
-  mapKeys.forEach((key) => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      const maps = JSON.parse(raw);
-      if (!Array.isArray(maps)) return;
-
-      const updatedMaps = maps.map((m: any) => {
-        if (!m || !Array.isArray(m.stickyNotes)) return m;
-        return {
-          ...m,
-          stickyNotes: m.stickyNotes.filter((sn: any) => {
-            if (noteId && sn.id === noteId) return false;
-            if (deviceId && (sn.linkedDeviceId === deviceId || sn.linkedDeviceId === cleanTargetDevId || sn.linkedDeviceId === hwTargetDevId)) return false;
-            return true;
-          }),
-        };
-      });
-      localStorage.setItem(key, JSON.stringify(updatedMaps));
-    } catch (e) {}
-  });
-
-  try {
-    const rawDefault = localStorage.getItem('nettopology_default_sticky_notes_v1');
-    if (rawDefault) {
-      const defaultNotes: CustomTopologyStickyNote[] = JSON.parse(rawDefault);
-      if (Array.isArray(defaultNotes)) {
-        const updatedDefault = defaultNotes.filter((sn) => {
-          if (noteId && sn.id === noteId) return false;
-          if (deviceId && (sn.linkedDeviceId === deviceId || sn.linkedDeviceId === cleanTargetDevId || sn.linkedDeviceId === hwTargetDevId)) return false;
-          return true;
-        });
-        localStorage.setItem('nettopology_default_sticky_notes_v1', JSON.stringify(updatedDefault));
-      }
-    }
-  } catch (e) {}
-}
-
-/**
- * Handle unlinking or reassigning a sticky note from one device to another.
- * Ensures the previous device immediately loses the note across local storage,
- * memory, and database, and attaches it cleanly to the new device (if specified).
- */
-export async function handleDeviceNoteLinkChange(
-  noteId: string,
-  previousDeviceId?: string,
-  newDeviceId?: string,
-  updatedNote?: CustomTopologyStickyNote
-): Promise<void> {
-  const cleanPrev = previousDeviceId ? previousDeviceId.replace(/^hw-/, '') : undefined;
-  const hwPrev = cleanPrev ? 'hw-' + cleanPrev : undefined;
-
-  const cleanNew = newDeviceId ? newDeviceId.replace(/^hw-/, '') : undefined;
-  const hwNew = cleanNew ? 'hw-' + cleanNew : undefined;
-
-  // 1. Update localStorage DEVICE_STICKY_NOTES
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DEVICE_STICKY_NOTES);
-    let notes: CustomTopologyStickyNote[] = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(notes)) {
-      // Remove any existing note bound to previousDeviceId or matching this noteId
-      notes = notes.filter((n) => {
-        if (!n) return false;
-        if (n.id === noteId && !newDeviceId) return false;
-        if (n.id === noteId && newDeviceId && n.linkedDeviceId !== newDeviceId) return false;
-        if (previousDeviceId && (n.linkedDeviceId === previousDeviceId || n.linkedDeviceId === cleanPrev || n.linkedDeviceId === hwPrev)) {
-          return false;
-        }
-        return true;
-      });
-
-      // If newDeviceId is specified, add or update note for new device
-      if (newDeviceId && updatedNote) {
-        const fullNote: CustomTopologyStickyNote = {
-          ...updatedNote,
-          id: noteId,
-          linkedDeviceId: newDeviceId,
-          updatedAt: new Date().toISOString(),
-        };
-        const existingIdx = notes.findIndex(
-          (n) =>
-            n.id === noteId ||
-            n.linkedDeviceId === newDeviceId ||
-            n.linkedDeviceId === cleanNew ||
-            n.linkedDeviceId === hwNew
-        );
-        if (existingIdx >= 0) {
-          notes[existingIdx] = fullNote;
-        } else {
-          notes.unshift(fullNote);
-        }
-      }
-
-      localStorage.setItem(STORAGE_KEYS.DEVICE_STICKY_NOTES, JSON.stringify(notes));
-    }
-  } catch (e) {}
-
-  // 2. Update default notes & custom maps in localStorage so unlinked note retains note info but drops linkedDeviceId
-  try {
-    const defaultRaw = localStorage.getItem('nettopology_default_sticky_notes_v1');
-    if (defaultRaw) {
-      const defaultNotes = JSON.parse(defaultRaw);
-      if (Array.isArray(defaultNotes)) {
-        const updatedDefault = defaultNotes.map((n) => {
-          if (n && n.id === noteId) {
-            const next = { ...n, updatedAt: new Date().toISOString() };
-            if (newDeviceId) {
-              next.linkedDeviceId = newDeviceId;
-            } else {
-              delete next.linkedDeviceId;
-            }
-            return next;
-          }
-          return n;
-        });
-        localStorage.setItem('nettopology_default_sticky_notes_v1', JSON.stringify(updatedDefault));
-      }
-    }
-  } catch (e) {}
-
-  ['nettopology_custom_maps_v2', 'net_topology_custom_maps_v2'].forEach((key) => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      const maps = JSON.parse(raw);
-      if (!Array.isArray(maps)) return;
-      const updatedMaps = maps.map((m: any) => {
-        if (!m || !Array.isArray(m.stickyNotes)) return m;
-        return {
-          ...m,
-          stickyNotes: m.stickyNotes.map((sn: any) => {
-            if (sn && sn.id === noteId) {
-              const next = { ...sn, updatedAt: new Date().toISOString() };
-              if (newDeviceId) {
-                next.linkedDeviceId = newDeviceId;
-              } else {
-                delete next.linkedDeviceId;
-              }
-              return next;
-            }
-            return sn;
-          }),
-        };
-      });
-      localStorage.setItem(key, JSON.stringify(updatedMaps));
-    } catch (e) {}
-  });
-
-  // 3. Sync with backend API
-  try {
-    const token = localStorage.getItem('nettopology_auth_token_v1') || sessionStorage.getItem('nettopology_auth_token_v1');
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    if (!newDeviceId) {
-      // Unlink: delete note from device notes database (pass previousDeviceId to clear device binding)
-      const qp = new URLSearchParams();
-      if (previousDeviceId) qp.set('deviceId', previousDeviceId);
-      qp.set('keepInMap', 'true');
-      await fetch(`/api/settings/device-notes/${encodeURIComponent(noteId)}?${qp.toString()}`, {
-        method: 'DELETE',
-        headers,
-      });
-    } else if (updatedNote) {
-      // Reassign or Link: save new note with newDeviceId and pass previousDeviceId for atomic cleanup
-      await fetch('/api/settings/device-notes', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          note: { ...updatedNote, id: noteId, linkedDeviceId: newDeviceId },
-          previousDeviceId,
-        }),
-      }).catch(() => {});
-    }
-  } catch (e) {
-    console.warn('[Sync Link Change Error]', e);
-  }
-
-  // 4. Dispatch events so DeviceListView immediately updates
-  window.dispatchEvent(
-    new CustomEvent('nettopology_device_notes_updated', {
-      detail: {
-        id: noteId,
-        previousDeviceId,
-        newDeviceId,
-        unlinked: !newDeviceId,
-        note: updatedNote && newDeviceId ? { ...updatedNote, linkedDeviceId: newDeviceId } : undefined,
-      },
-    })
-  );
-  window.dispatchEvent(new CustomEvent('nettopology_custom_maps_updated'));
-}
-
-export async function persistDeviceNoteToDatabase(note: CustomTopologyStickyNote): Promise<CustomTopologyStickyNote> {
-  // Clear any tombstone for this device or note in sessionStorage so it is never suppressed
-  try {
-    const targetDevId = note.linkedDeviceId;
-    const cleanTargetDevId = targetDevId?.replace(/^hw-/, '');
-    const hwTargetDevId = cleanTargetDevId ? 'hw-' + cleanTargetDevId : undefined;
-
-    const rawDevs = sessionStorage.getItem('nettopology_deleted_devices_tombstone');
-    if (rawDevs) {
-      const devs: string[] = JSON.parse(rawDevs);
-      if (Array.isArray(devs)) {
-        const filteredDevs = devs.filter(
-          (d) => d !== targetDevId && d !== cleanTargetDevId && d !== hwTargetDevId
-        );
-        sessionStorage.setItem('nettopology_deleted_devices_tombstone', JSON.stringify(filteredDevs));
-      }
-    }
-
-    const rawNotes = sessionStorage.getItem('nettopology_deleted_notes_tombstone');
-    if (rawNotes) {
-      const notes: string[] = JSON.parse(rawNotes);
-      if (Array.isArray(notes)) {
-        const filteredNotes = notes.filter((id) => id !== note.id);
-        sessionStorage.setItem('nettopology_deleted_notes_tombstone', JSON.stringify(filteredNotes));
-      }
-    }
-
-    // Ensure notes display toggle is enabled so added note is immediately visible
-    localStorage.setItem('nettopology_show_sticky_notes', 'true');
-  } catch (e) {}
-
-  // Update local cache immediately
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DEVICE_STICKY_NOTES);
-    const existing: CustomTopologyStickyNote[] = raw ? JSON.parse(raw) : [];
-    const targetDevId = note.linkedDeviceId;
-    const cleanTargetDevId = targetDevId?.replace(/^hw-/, '');
-    // Filter out any prior records that had this noteId or this target device to prevent stale links
-    const filtered = existing.filter(
-      (n) =>
-        n &&
-        n.id !== note.id &&
-        (!targetDevId ||
-          (n.linkedDeviceId !== targetDevId &&
-            n.linkedDeviceId !== cleanTargetDevId &&
-            n.linkedDeviceId !== 'hw-' + cleanTargetDevId))
-    );
-    const updated = [note, ...filtered];
-    localStorage.setItem(STORAGE_KEYS.DEVICE_STICKY_NOTES, JSON.stringify(updated));
-  } catch (e) {}
-
-  // Synchronize local custom maps & default map notes
-  syncNoteIntoLocalMaps(note);
-
-  try {
-    const token = localStorage.getItem('nettopology_auth_token_v1') || sessionStorage.getItem('nettopology_auth_token_v1');
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch('/api/settings/device-notes', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ note }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.note) {
-        syncNoteIntoLocalMaps(data.note);
-        window.dispatchEvent(new CustomEvent('nettopology_device_notes_updated', { detail: data.note }));
-        window.dispatchEvent(new CustomEvent('nettopology_custom_maps_updated'));
-        return data.note;
-      }
-    }
-  } catch (e) {
-    console.warn('[Persist Device Note Error]', e);
-  }
-
-  window.dispatchEvent(new CustomEvent('nettopology_device_notes_updated', { detail: note }));
-  window.dispatchEvent(new CustomEvent('nettopology_custom_maps_updated'));
-  return note;
-}
-
-export async function deleteDeviceNoteFromDatabase(noteId: string, deviceId?: string): Promise<void> {
-  const cleanDevId = deviceId?.replace(/^hw-/, '');
-  const hwDevId = cleanDevId ? 'hw-' + cleanDevId : undefined;
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DEVICE_STICKY_NOTES);
-    const existing: CustomTopologyStickyNote[] = raw ? JSON.parse(raw) : [];
-    const updated = existing.filter((n) => {
-      if (noteId && n.id === noteId) return false;
-      if (deviceId && (n.linkedDeviceId === deviceId || n.linkedDeviceId === cleanDevId || n.linkedDeviceId === hwDevId)) return false;
-      return true;
-    });
-    localStorage.setItem(STORAGE_KEYS.DEVICE_STICKY_NOTES, JSON.stringify(updated));
-  } catch (e) {}
-
-  // Clean from local maps and default notes
-  removeNoteFromLocalMaps(noteId, deviceId);
-
-  try {
-    const token = localStorage.getItem('nettopology_auth_token_v1') || sessionStorage.getItem('nettopology_auth_token_v1');
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const queryParams = new URLSearchParams();
-    if (deviceId) queryParams.set('deviceId', deviceId);
-    const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-
-    await fetch(`/api/settings/device-notes/${encodeURIComponent(noteId)}${queryString}`, {
-      method: 'DELETE',
-      headers,
-    });
-  } catch (e) {
-    console.warn('[Delete Device Note Error]', e);
-  }
-
-  window.dispatchEvent(
-    new CustomEvent('nettopology_device_notes_updated', {
-      detail: { id: noteId, deviceId, deleted: true },
-    })
-  );
-  window.dispatchEvent(new CustomEvent('nettopology_custom_maps_updated'));
-}
-
-export function getDeviceNote(
-  deviceId: string,
-  notes?: CustomTopologyStickyNote[]
-): CustomTopologyStickyNote | undefined {
-  if (!deviceId) return undefined;
-  if (Array.isArray(notes)) {
-    return notes.find((n) => n && n.linkedDeviceId === deviceId);
-  }
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DEVICE_STICKY_NOTES);
-    if (!raw) return undefined;
-    const list: CustomTopologyStickyNote[] = JSON.parse(raw);
-    return Array.isArray(list) ? list.find((n) => n && n.linkedDeviceId === deviceId) : undefined;
-  } catch {
-    return undefined;
   }
 }
 

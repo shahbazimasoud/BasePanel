@@ -263,7 +263,7 @@ export async function collectBackupPackage(options: {
     );
 
     return {
-      format: 'nettopology-backup-v2',
+      format: 'basepanel-backup-v2',
       metadata,
       encryptedData: encryptedBase64,
       salt: saltHex,
@@ -272,7 +272,7 @@ export async function collectBackupPackage(options: {
   }
 
   return {
-    format: 'nettopology-backup-v2',
+    format: 'basepanel-backup-v2',
     metadata,
     ...rawPayload,
   };
@@ -320,6 +320,7 @@ export async function inspectBackupFile(
     const isSupportedFormat =
       parsed &&
       (parsed.format === 'basepanel-backup-v1' ||
+        parsed.format === 'basepanel-backup-v2' ||
         parsed.format === 'nettopology-backup-v1' ||
         parsed.format === 'nettopology-backup-v2' ||
         (parsed.metadata && typeof parsed.metadata === 'object'));
