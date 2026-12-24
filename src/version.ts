@@ -10,9 +10,26 @@ export interface ReleaseNote {
   changes_en?: string[];
 }
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 export const RELEASE_HISTORY: ReleaseNote[] = [
+  {
+    version: '1.4.0',
+    releaseDate: '2026-12-24',
+    type: 'minor',
+    title: 'بازطراحی دکمه و منوی پروفایل در هدر',
+    title_en: 'Header Profile Trigger & Account Menu Redesign',
+    changes: [
+      'بازطراحی کامل دکمه پروفایل هدر با آواتار حروف اول نام، نشانگر وضعیت تمیز و انیمیشن نرم باز و بسته شدن منو',
+      'حذف گرادیان‌های شلوغ و برچسب‌های اضافه؛ نمایش ساده و خوانای نام، نقش و ایمیل با چیدمان دوجهته (RTL/LTR)',
+      'تبدیل انتخابگر تم به نوار تک‌ردیفه دایره‌ای ۷ رنگ، سوئیچر زبان سگمنتد (EN/FA) و پشتیبانی کامل از تم روشن و تاریک و کلید Escape',
+    ],
+    changes_en: [
+      'Redesigned header profile trigger with monogram initials avatar, quiet status dot, and smooth popover transition',
+      'Removed heavy gradients and pill clutter in favor of clean name, role, and email typography with full RTL/LTR support',
+      'Replaced crowded theme grid with a single-row 7-swatch picker, segmented language toggle, and Escape keyboard handling across light and dark modes',
+    ],
+  },
   {
     version: '1.3.0',
     releaseDate: '2026-12-24',
