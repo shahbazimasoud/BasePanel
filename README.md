@@ -1,4 +1,4 @@
-# BasePanel (v1.0.0)
+# BasePanel (v1.3.0)
 
 پنل پایه مدیریت سیستم، کاربران، کنترل دسترسی (RBAC)، مرکز پیام و چت تیمی، ممیزی و گزارش‌های امنیتی.
 
@@ -32,4 +32,10 @@ curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/uni
 حذف کامل پنل به همراه پاک‌سازی خودکار دیتابیس PostgreSQL:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shahbazimasoud/BasePanel/master/uninstall.sh | sudo DROP_DB=true bash
+```
+
+## نسخه‌گذاری (SemVer)
+برای ارتقای هماهنگ نسخه در تمام فایل‌ها پیش از هر انتشار:
+```bash
+npm run version:bump -- patch   # یا minor / major
 ```

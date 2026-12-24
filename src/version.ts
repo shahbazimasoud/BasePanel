@@ -10,9 +10,75 @@ export interface ReleaseNote {
   changes_en?: string[];
 }
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.3.0';
 
 export const RELEASE_HISTORY: ReleaseNote[] = [
+  {
+    version: '1.3.0',
+    releaseDate: '2026-12-24',
+    type: 'minor',
+    title: 'بازطراحی سه‌بعدی کهکشان راه شیری، منظومه شمسی و اصلاح ورژنینگ',
+    title_en: '3D Milky Way Galaxy & Solar System Redesign and SemVer Fix',
+    changes: [
+      'بازطراحی کامل انیمیشن کهکشان راه شیری با WebGL و Three.js، بازوهای مارپیچی لگاریتمی، نوارهای غبار تیره، سحابی‌های نشری و هسته درخشان',
+      'بازطراحی کامل منظومه شمسی سه‌بعدی با خورشید انیمیشنی و تاج خورشیدی، نورپردازی واقعی روی ۸ سیاره بافت‌دار، حلقه‌های چندباند زحل و اورانوس، ماه زمین و کمربند سیارک‌ها',
+      'اصلاح ساختار نسخه‌گذاری استاندارد (SemVer) و همگام‌سازی خودکار نسخه در پنل، بک‌اند، اسکریپت نصب و اسکریپت ارتقای نسخه',
+    ],
+    changes_en: [
+      'Rebuilt Milky Way galaxy animation with Three.js WebGL featuring logarithmic spiral arms, dark dust lanes, emission nebulae, and glowing galactic bar core',
+      'Rebuilt 3D Solar System with animated photosphere/corona Sun, real point-light shading on 8 procedurally textured planets, Saturn & Uranus multi-band rings, Earth Moon, and instanced asteroid belt',
+      'Standardized SemVer versioning across package.json, frontend, backend, installer script, and added automated bump helper',
+    ],
+  },
+  {
+    version: '1.2.0',
+    releaseDate: '2026-12-24',
+    type: 'minor',
+    title: 'بازطراحی کره سه‌بعدی شبکه جهانی و ماهواره‌ها',
+    title_en: '3D Global Network Earth Globe Redesign',
+    changes: [
+      'بازطراحی کامل کره زمین سه‌بعدی با Three.js و نقشه‌های جغرافیایی واقعی بدون وابستگی به اینترنت',
+      'افزودن نورپردازی روز و شب، اتمسفر طبیعی، ابرهای متحرک، خطوط تبادل داده زنده و ماهواره‌های مداری',
+    ],
+    changes_en: [
+      'Rebuilt 3D Earth globe using Three.js with offline world-atlas geography',
+      'Added day/night terminator lighting, atmospheric halo, moving cloud layer, live data arcs, and orbital satellites',
+    ],
+  },
+  {
+    version: '1.1.1',
+    releaseDate: '2026-12-24',
+    type: 'patch',
+    title: 'بهبود لودینگ، حذف ماژول گذرواژه امن و تکمیل حذف‌کننده',
+    title_en: 'Loader Cleanup, Vault Removal, and Uninstaller Link',
+    changes: [
+      'حذف لودر گرافیکی تکراری کارت شبکه و نگهداری یک لودر یکپارچه و سبک',
+      'حذف کامل رابط و مودال‌های گذرواژه امن (Password Vault)',
+      'افزودن اسکریپت حذف کامل پنل (uninstall.sh) و درج لینک آن در README و انتهای نصب',
+    ],
+    changes_en: [
+      'Removed duplicate RJ45 socket loading animation in favor of a single clean spinner',
+      'Removed Password Vault UI modals and navbar entry',
+      'Finalized uninstall.sh script and added uninstall commands to README and installer summary',
+    ],
+  },
+  {
+    version: '1.1.0',
+    releaseDate: '2026-12-24',
+    type: 'minor',
+    title: 'پاک‌سازی کامل داده‌های قبلی، RBAC و اتصال آپدیت به ریپازیتوری جدید',
+    title_en: 'Zero-State Data Purge, RBAC Cleanup & Repository Update Sync',
+    changes: [
+      'حذف کامل پالیسی‌های پیش‌فرض RBAC، پیام‌های قدیمی اینباکس و موارد اضافی بکاپ و بازیابی',
+      'حذف فایل ذخیره‌سازی داده محلی از ردیابی گیت و اعمال ریست تمیز در نصب تازه',
+      'اتصال بررسی و دریافت آپدیت در پنل به ریپازیتوری BasePanel برنچ master',
+    ],
+    changes_en: [
+      'Purged legacy default RBAC policies, inbox notifications, and removed-module entries from Backup DR',
+      'Removed local database_store.json from git tracking and enforced clean reset on fresh install',
+      'Wired panel update check and pull mechanism directly to BasePanel master branch',
+    ],
+  },
   {
     version: '1.0.0',
     releaseDate: '2026-12-24',

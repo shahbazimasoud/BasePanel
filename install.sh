@@ -2,11 +2,15 @@
 set -euo pipefail
 
 # ==============================================================================
-# BasePanel v1.0.0 Interactive Enterprise Installer
+# BasePanel v1.3.0 Interactive Enterprise Installer
 # Repository: https://github.com/shahbazimasoud/BasePanel.git
 # ==============================================================================
 
-PANEL_VERSION="1.0.0"
+PANEL_VERSION="1.3.0"
+if [ -f "./package.json" ]; then
+  DETECTED_VER="$(node -p "require('./package.json').version" 2>/dev/null || true)"
+  [ -n "${DETECTED_VER}" ] && PANEL_VERSION="${DETECTED_VER}"
+fi
 REPO_URL="${BASEPANEL_REPO_URL:-https://github.com/shahbazimasoud/BasePanel.git}"
 REPO_BRANCH="${BASEPANEL_BRANCH:-master}"
 SERVICE_NAME="basepanel"
