@@ -288,6 +288,25 @@ safe_apt_install() {
       continue
     fi
 
+    # Fail fast with actionable diagnostics when the OS blocks writes to /usr/bin or /usr/sbin
+    if grep -qE "Operation not permitted" "$apt_log" 2>/dev/null \
+      && grep -qE "/usr/(s?bin|lib)" "$apt_log" 2>/dev/null; then
+      log_error "The OS blocked dpkg from writing to /usr/bin or /usr/sbin (Operation not permitted)."
+      echo -e "${YELLOW}This is a server-level restriction (not an installer bug). Common causes:${NC}"
+      echo -e "  1. Immutable flag set on /usr/bin or /usr/sbin (check with: lsattr -d /usr/bin /usr/sbin)"
+      echo -e "  2. Hardening/EDR/AppArmor/container policy blocking changes to system binaries"
+      echo -e "${YELLOW}Diagnostics to run as root:${NC}"
+      echo -e "  lsattr -d /usr/bin /usr/sbin /usr/local/bin"
+      echo -e "  mount | head -n 10"
+      echo -e "  ls -la /usr/bin/id"
+      if command -v lsattr >/dev/null 2>&1; then
+        log_info "Current directory attributes:"
+        lsattr -d /usr/bin /usr/sbin 2>/dev/null || true
+      fi
+      rm -f "$apt_log"
+      return 2
+    fi
+
     count=$((count + 1))
     if [ "$count" -ge "$retries" ]; then
       log_error "apt-get install failed for: ${missing[*]}"
@@ -487,7 +506,11 @@ if command -v apt-get >/dev/null 2>&1; then
     PKGS+=(nginx)
   fi
 
-  if ! safe_apt_install "${PKGS[@]}"; then
+  apt_rc=0
+  safe_apt_install "${PKGS[@]}" || apt_rc=$?
+  if [ "$apt_rc" -eq 2 ]; then
+    exit 1
+  elif [ "$apt_rc" -ne 0 ]; then
     log_error "Could not install required packages via apt-get."
     echo -e "${YELLOW}Fix any broken system packages (e.g. linux-image-*) and re-run install.sh as root.${NC}"
     exit 1
