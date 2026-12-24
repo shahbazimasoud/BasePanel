@@ -450,32 +450,14 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                 {
                   id: 'full',
                   title: isEn ? 'Full Disaster Recovery' : 'پکیج جامع فاجعه (Full DR)',
-                  desc: isEn ? 'All servers, devices, placements, custom maps, hierarchy, RBAC, users & settings' : 'تمام سرورها، تجهیزات، جانمایی‌ها، نقشه‌ها، سلسله‌مراتب، پالیسی‌ها و کاربران',
+                  desc: isEn ? 'All users, groups, RBAC policies, AD/LDAP config, settings, audit logs, email reports & comms' : 'تمام کاربران، گروه‌ها، پالیسی‌های RBAC، تنظیمات AD/LDAP، تنظیمات پنل، لاگ‌ها، گزارش ایمیل و مرکز پیام',
                   icon: Database
-                },
-                {
-                  id: 'servers_only',
-                  title: isEn ? 'Server Fleet & Categories' : 'ناوگان سرورها و دسته‌بندی‌ها',
-                  desc: isEn ? 'Linux/Windows servers, roles, hardware specs, ports & categories' : 'سرورهای لینوکس و ویندوز، دسته‌بندی‌ها، مشخصات سخت‌افزاری و پورت‌ها',
-                  icon: Server
-                },
-                {
-                  id: 'devices_topology',
-                  title: isEn ? 'Devices & Topology Maps' : 'نقشه‌ها و موجودی تجهیزات',
-                  desc: isEn ? 'Switch inventory, ports, links, coordinates & custom maps' : 'اطلاعات دیوایس‌ها، پورت‌ها، لینک‌ها و نقشه‌های شماتیک',
-                  icon: Layers
                 },
                 {
                   id: 'security_rbac',
                   title: isEn ? 'Identity & Access Control' : 'هویت، امنیت و سطوح دسترسی',
-                  desc: isEn ? 'Local users, groups, AD config & multi-vendor RBAC policies' : 'کاربران، گروه‌های امنیتی، کانفیگ AD و پالیسی‌های دسترسی',
+                  desc: isEn ? 'Local users, groups, AD/LDAP config, RBAC policies & blocked access list' : 'کاربران، گروه‌های امنیتی، کانفیگ AD/LDAP، پالیسی‌های RBAC و فهرست مسدودسازی',
                   icon: Shield
-                },
-                {
-                  id: 'templates_only',
-                  title: isEn ? 'Configuration Templates' : 'الگوها و تمپلیت‌های کانفیگ',
-                  desc: isEn ? 'CLI templates, automation scripts & variables' : 'الگوهای دستوری سیسکو، میکروتیک و اسکریپت‌های شبکه',
-                  icon: FileText
                 }
               ].map((s) => (
                 <button

@@ -137,10 +137,7 @@ EXCEPTION WHEN OTHERS THEN
     NULL;
 END $$;
 
--- Dynamic Alterations for Seamless Upgrades
-ALTER TABLE devices ADD COLUMN IF NOT EXISTS winbox_port INT DEFAULT 8291;
-
--- 16. Bulk Server Execution Reports & Fleet Audit History
+-- 16. Scheduled Backup Jobs
 
 CREATE TABLE IF NOT EXISTS scheduled_backup_jobs (
     id VARCHAR(64) PRIMARY KEY,

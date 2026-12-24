@@ -154,49 +154,41 @@ export async function fetchFullDatabaseDataset(): Promise<FallbackStore> {
           usersRes,
           groupsRes,
           policiesRes,
-          devicesRes,
-          devGroupsRes,
-          customMapsRes,
-          hierarchyRes,
-          placementsRes,
-          stickyNotesRes,
-          serversRes,
-          serverCatsRes,
           vaultRes,
-          reportsRes,
           adConfigRes,
           generalSettingsRes,
           auditReportsRes,
+          logRetentionRes,
+          backupJobsRes,
+          blocklistRes,
+          commsChannelsRes,
+          commsMembersRes,
+          commsMessagesRes,
+          commsNotifsRes,
+          secProfilesRes,
+          externalApisRes,
         ] = await Promise.all([
           client.query('SELECT * FROM users ORDER BY created_at ASC').catch(() => ({ rows: [] })),
           client.query('SELECT * FROM user_groups ORDER BY created_at ASC').catch(() => ({ rows: [] })),
           client.query('SELECT * FROM access_policies ORDER BY priority ASC, created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM devices ORDER BY name ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM device_groups ORDER BY created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM custom_maps ORDER BY created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM topology_hierarchy ORDER BY created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM device_placements ORDER BY building ASC, floor ASC, rack ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM device_sticky_notes ORDER BY created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM remote_servers ORDER BY created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM server_categories ORDER BY created_at ASC').catch(() => ({ rows: [] })),
           client.query('SELECT * FROM user_password_vault ORDER BY created_at ASC').catch(() => ({ rows: [] })),
-          client.query('SELECT * FROM bulk_server_reports ORDER BY created_at DESC LIMIT 500').catch(() => ({ rows: [] })),
           client.query("SELECT config_data FROM ad_config WHERE id = 'primary' LIMIT 1").catch(() => ({ rows: [] })),
           client.query("SELECT settings FROM panel_general_settings WHERE id = 'default' LIMIT 1").catch(() => ({ rows: [] })),
           client.query("SELECT id, config_data, updated_at, updated_by FROM audit_report_schedule ORDER BY updated_at DESC").catch(() => ({ rows: [] })),
+          client.query("SELECT config_data FROM log_retention_config WHERE id = 'primary' LIMIT 1").catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM scheduled_backup_jobs ORDER BY created_at ASC').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM auth_blocklist ORDER BY created_at DESC').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM comms_channels ORDER BY created_at ASC').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM comms_channel_members').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM comms_messages ORDER BY created_at ASC LIMIT 5000').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM comms_notifications ORDER BY created_at ASC LIMIT 5000').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM user_security_profiles').catch(() => ({ rows: [] })),
+          client.query('SELECT * FROM external_api_integrations ORDER BY created_at ASC').catch(() => ({ rows: [] })),
         ]);
-
-        // Load node positions
-        const nodePosRes = await client.query('SELECT map_id, node_id, x, y FROM node_positions').catch(() => ({ rows: [] }));
-        const nodePositions: Record<string, Record<string, { x: number; y: number }>> = {};
-        for (const row of nodePosRes.rows) {
-          const mapId = row.map_id || 'default';
-          if (!nodePositions[mapId]) nodePositions[mapId] = {};
-          nodePositions[mapId][row.node_id] = { x: parseFloat(row.x), y: parseFloat(row.y) };
-        }
 
         const adConfig = adConfigRes.rows[0]?.config_data || null;
         const generalSettings = generalSettingsRes.rows[0]?.settings || undefined;
+        const logRetentionConfig = logRetentionRes.rows[0]?.config_data || undefined;
 
         const auditEmailReports = auditReportsRes.rows.map((r: any) => {
           const cfg = typeof r.config_data === 'string' ? JSON.parse(r.config_data) : r.config_data;
@@ -207,19 +199,28 @@ export async function fetchFullDatabaseDataset(): Promise<FallbackStore> {
           users: usersRes.rows,
           user_groups: groupsRes.rows,
           access_policies: policiesRes.rows,
-          devices: devicesRes.rows,
-          device_groups: devGroupsRes.rows,
-          custom_maps: customMapsRes.rows,
-          topology_hierarchy: hierarchyRes.rows,
-          device_placements: placementsRes.rows,
-          device_sticky_notes: stickyNotesRes.rows,
-          remote_servers: serversRes.rows,
-          server_categories: serverCatsRes.rows,
+          devices: [],
+          device_groups: [],
+          custom_maps: [],
+          topology_hierarchy: [],
+          device_placements: [],
+          device_sticky_notes: [],
+          remote_servers: [],
+          server_categories: [],
           user_password_vault: vaultRes.rows,
-          bulk_server_reports: reportsRes.rows,
+          bulk_server_reports: [],
           ad_config: adConfig,
           general_settings: generalSettings,
-          node_positions: nodePositions,
+          log_retention_config: logRetentionConfig,
+          scheduled_backup_jobs: backupJobsRes.rows,
+          auth_blocklist: blocklistRes.rows,
+          comms_channels: commsChannelsRes.rows,
+          comms_channel_members: commsMembersRes.rows,
+          comms_messages: commsMessagesRes.rows,
+          comms_notifications: commsNotifsRes.rows,
+          user_security_profiles: secProfilesRes.rows,
+          external_api_integrations: externalApisRes.rows,
+          node_positions: {},
           audit_logs: [],
           audit_email_reports: auditEmailReports,
         };
@@ -303,7 +304,7 @@ function sanitizeStoreDataset(data: FallbackStore): FallbackStore {
 export function generatePostgreSqlScript(payload: Record<string, any>): string {
   const lines: string[] = [
     '-- ==============================================================================',
-    `-- NetTopology Enterprise - Automated Disaster Recovery PostgreSQL Dump`,
+    `-- BasePanel Enterprise - Automated Disaster Recovery PostgreSQL Dump`,
     `-- Export Generated At: ${new Date().toISOString()}`,
     `-- App Version: ${APP_VERSION}`,
     '-- ==============================================================================',
@@ -338,17 +339,16 @@ export function generatePostgreSqlScript(payload: Record<string, any>): string {
     lines.push('');
   };
 
-  if (payload.server_categories) dumpTable('server_categories', payload.server_categories);
-  if (payload.remote_servers) dumpTable('remote_servers', payload.remote_servers);
   if (payload.user_groups) dumpTable('user_groups', payload.user_groups);
   if (payload.access_policies) dumpTable('access_policies', payload.access_policies);
   if (payload.users) dumpTable('users', payload.users);
-  if (payload.device_groups) dumpTable('device_groups', payload.device_groups);
-  if (payload.devices) dumpTable('devices', payload.devices);
-  if (payload.device_placements) dumpTable('device_placements', payload.device_placements);
-  if (payload.device_sticky_notes) dumpTable('device_sticky_notes', payload.device_sticky_notes);
-  if (payload.topology_hierarchy) dumpTable('topology_hierarchy', payload.topology_hierarchy);
-  if (payload.custom_maps) dumpTable('custom_maps', payload.custom_maps);
+  if (payload.auth_blocklist) dumpTable('auth_blocklist', payload.auth_blocklist);
+  if (payload.scheduled_backup_jobs) dumpTable('scheduled_backup_jobs', payload.scheduled_backup_jobs);
+  if (payload.comms_channels) dumpTable('comms_channels', payload.comms_channels);
+  if (payload.comms_channel_members) dumpTable('comms_channel_members', payload.comms_channel_members);
+  if (payload.comms_messages) dumpTable('comms_messages', payload.comms_messages);
+  if (payload.comms_notifications) dumpTable('comms_notifications', payload.comms_notifications);
+  if (payload.user_security_profiles) dumpTable('user_security_profiles', payload.user_security_profiles);
   if (payload.audit_email_reports && Array.isArray(payload.audit_email_reports)) {
     const rows = payload.audit_email_reports.map((r: any) => ({
       id: r.id || 'primary',
@@ -392,37 +392,29 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
   const rawPayload: Record<string, any> = {};
 
   const isFull = scope === 'full';
-  const isDevTopo = scope === 'devices_topology';
   const isSecRbac = scope === 'security_rbac';
-  const isServersOnly = scope === 'servers_only';
-
-  if (isFull || isDevTopo) {
-    rawPayload.devices = fullData.devices || [];
-    rawPayload.device_placements = fullData.device_placements || [];
-    rawPayload.device_groups = fullData.device_groups || [];
-    rawPayload.device_sticky_notes = fullData.device_sticky_notes || [];
-    rawPayload.custom_maps = fullData.custom_maps || [];
-    rawPayload.topology_hierarchy = fullData.topology_hierarchy || [];
-    rawPayload.node_positions = fullData.node_positions || {};
-  }
-
-  if (isFull || isServersOnly) {
-    rawPayload.remote_servers = fullData.remote_servers || [];
-    rawPayload.server_categories = fullData.server_categories || [];
-    rawPayload.bulk_server_reports = fullData.bulk_server_reports || [];
-  }
 
   if (isFull || isSecRbac) {
     rawPayload.users = fullData.users || [];
     rawPayload.user_groups = fullData.user_groups || [];
     rawPayload.access_policies = fullData.access_policies || [];
     rawPayload.ad_config = fullData.ad_config || null;
+    rawPayload.auth_blocklist = fullData.auth_blocklist || [];
     rawPayload.user_password_vault = fullData.user_password_vault || [];
-    rawPayload.audit_email_reports = fullData.audit_email_reports || [];
   }
 
   if (isFull) {
     rawPayload.panel_general_settings = fullData.general_settings || null;
+    rawPayload.audit_email_reports = fullData.audit_email_reports || [];
+    rawPayload.audit_report_schedule = fullData.audit_report_schedule || null;
+    rawPayload.log_retention_config = fullData.log_retention_config || null;
+    rawPayload.scheduled_backup_jobs = fullData.scheduled_backup_jobs || [];
+    rawPayload.comms_channels = fullData.comms_channels || [];
+    rawPayload.comms_channel_members = fullData.comms_channel_members || [];
+    rawPayload.comms_messages = fullData.comms_messages || [];
+    rawPayload.comms_notifications = fullData.comms_notifications || [];
+    rawPayload.user_security_profiles = fullData.user_security_profiles || [];
+    rawPayload.external_api_integrations = fullData.external_api_integrations || [];
   }
 
   const payloadString = JSON.stringify(rawPayload);
@@ -432,24 +424,24 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
 
   const scopeLabels: Record<ServerBackupScope, { fa: string; en: string }> = {
     full: {
-      fa: 'جامع و کامل سازمانی (Full Enterprise Disaster Recovery Package)',
-      en: 'Full Enterprise Disaster Recovery Package',
+      fa: 'جامع و کامل BasePanel (Full DR Package)',
+      en: 'Full BasePanel Disaster Recovery Package',
     },
     devices_topology: {
-      fa: 'تجهیزات، نقشهها و جانمایی فیزیکی (Devices & Topology Maps)',
-      en: 'Devices & Topology Maps',
+      fa: 'جامع و کامل BasePanel (Full DR Package)',
+      en: 'Full BasePanel Disaster Recovery Package',
     },
     security_rbac: {
-      fa: 'کاربران، امنیت و سطوح دسترسی (Identity & Access Control)',
-      en: 'Identity & Access Control',
+      fa: 'کاربران، امنیت و سطوح دسترسی (Identity & RBAC)',
+      en: 'Identity & Access Control (RBAC)',
     },
     servers_only: {
-      fa: 'ناوگان سرورها و دستهبندیها (Server Fleet & Categories)',
-      en: 'Server Fleet & Categories',
+      fa: 'جامع و کامل BasePanel (Full DR Package)',
+      en: 'Full BasePanel Disaster Recovery Package',
     },
     templates_only: {
-      fa: 'الگوهای پیکربندی و تمپلتها (Configuration Templates)',
-      en: 'Configuration Templates',
+      fa: 'جامع و کامل BasePanel (Full DR Package)',
+      en: 'Full BasePanel Disaster Recovery Package',
     },
   };
 
@@ -462,22 +454,22 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
     createdAt: dateFormatted,
     createdBy: options.requestedBy?.username || 'admin',
     createdRole: options.requestedBy?.role || 'Super Administrator',
-    scope,
-    scopeLabel: scopeLabels[scope]?.fa || scope,
-    scopeLabel_en: scopeLabels[scope]?.en || scope,
+    scope: isSecRbac ? 'security_rbac' : 'full',
+    scopeLabel: scopeLabels[isSecRbac ? 'security_rbac' : 'full'].fa,
+    scopeLabel_en: scopeLabels[isSecRbac ? 'security_rbac' : 'full'].en,
     isEncrypted: isEncrypt,
     isSanitized: sanitize,
     checksumSha256: checksum,
     storageEngine: dbStatus.engine,
     customNote: options.customNote || '',
     counts: {
-      servers: rawPayload.remote_servers?.length || 0,
-      serverCategories: rawPayload.server_categories?.length || 0,
-      devices: rawPayload.devices?.length || 0,
-      devicePlacements: rawPayload.device_placements?.length || 0,
-      deviceGroups: rawPayload.device_groups?.length || 0,
-      stickyNotes: rawPayload.device_sticky_notes?.length || 0,
-      customMaps: rawPayload.custom_maps?.length || 0,
+      servers: 0,
+      serverCategories: 0,
+      devices: 0,
+      devicePlacements: 0,
+      deviceGroups: 0,
+      stickyNotes: 0,
+      customMaps: 0,
       users: rawPayload.users?.length || 0,
       userGroups: rawPayload.user_groups?.length || 0,
       accessPolicies: rawPayload.access_policies?.length || 0,
@@ -492,14 +484,14 @@ export async function exportDatabaseBackup(options: BackupExportOptions = {}): P
     user_name: options.requestedBy?.username || 'admin',
     action: 'BACKUP_EXPORT',
     category: 'disaster_recovery',
-    target: `Scope: ${scope} (Engine: ${dbStatus.engine})`,
+    target: `Scope: ${metadata.scope} (Engine: ${dbStatus.engine})`,
     status: 'success',
-    details: `Exported ${scope} backup. Servers: ${metadata.counts.servers}, Devices: ${metadata.counts.devices}, Users: ${metadata.counts.users}. Encrypted: ${isEncrypt}, Sanitized: ${sanitize}`,
+    details: `Exported ${metadata.scope} backup. Users: ${metadata.counts.users}, Groups: ${metadata.counts.userGroups}, Policies: ${metadata.counts.accessPolicies}. Encrypted: ${isEncrypt}, Sanitized: ${sanitize}`,
     ip_address: options.requestedBy?.ip || '127.0.0.1',
-    user_agent: options.requestedBy?.userAgent || 'NetTopology-DR-Engine',
+    user_agent: options.requestedBy?.userAgent || 'BasePanel-DR-Engine',
   }).catch(() => {});
 
-  const filePrefix = `nettopology_backup_${scope}_${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  const filePrefix = `basepanel_backup_${metadata.scope}_${new Date().toISOString().replace(/[:.]/g, '-')}`;
 
   if (format === 'sql') {
     const sqlContent = generatePostgreSqlScript(rawPayload);

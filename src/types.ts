@@ -955,12 +955,12 @@ export interface AccessPolicy {
   allowedServerIds?: string[] | null;
   // Page / Module Access: Where can they go?
   canViewHomeDashboard?: boolean;
-  canViewDashboard: boolean;
-  canViewTopology: boolean;
-  canViewDevices: boolean;
-  canViewPorts: boolean;
-  canViewScanner: boolean;
-  canViewTemplates: boolean;
+  canViewDashboard?: boolean;
+  canViewTopology?: boolean;
+  canViewDevices?: boolean;
+  canViewPorts?: boolean;
+  canViewScanner?: boolean;
+  canViewTemplates?: boolean;
   canViewSettings: boolean;
   canViewServers?: boolean;
   canAddServer?: boolean;
@@ -975,12 +975,12 @@ export interface AccessPolicy {
   canManageNavigationGovernance?: boolean;
 
   // 1. Cisco IOS / IOS-XE Granular Capabilities
-  terminalAccess: 'none' | 'view_only' | 'exec' | 'full';
-  canToggleAdminStatus: boolean;      // shutdown / no shutdown
-  canChangeVlan: boolean;             // assign VLAN
-  canEditDescription: boolean;        // set port description
-  canTogglePortSecurity: boolean;     // port security enable/disable
-  canWriteMemory: boolean;            // copy run start / write memory
+  terminalAccess?: 'none' | 'view_only' | 'exec' | 'full';
+  canToggleAdminStatus?: boolean;      // shutdown / no shutdown
+  canChangeVlan?: boolean;             // assign VLAN
+  canEditDescription?: boolean;        // set port description
+  canTogglePortSecurity?: boolean;     // port security enable/disable
+  canWriteMemory?: boolean;            // copy run start / write memory
 
   // 2. MikroTik RouterOS Granular Capabilities
   mikrotikTerminalAccess?: 'none' | 'view_only' | 'full';
@@ -1000,11 +1000,11 @@ export interface AccessPolicy {
   canGenericConfigBackup?: boolean;      // system config snapshot
 
   // 4. Global Infrastructure Operations
-  canManageDevices: boolean;          // add, edit, delete device
-  canApplyTemplates: boolean;         // apply config template
+  canManageDevices?: boolean;          // add, edit, delete device
+  canApplyTemplates?: boolean;         // apply config template
   canExportTemplates?: boolean;       // Export templates
   canImportTemplates?: boolean;       // Import templates
-  canBatchOperate: boolean;           // batch port configuration
+  canBatchOperate?: boolean;           // batch port configuration
   canBulkConfigurePorts?: boolean;    // bulk configure switch ports
   canViewDiscovery?: boolean;         // discover devices/servers
   canExportDevices?: boolean;         // Export single and batch network equipment data
@@ -2088,6 +2088,9 @@ export interface BackupMetadata {
     customMaps: number;
     localUsers: number;
     localGroups: number;
+    users?: number;
+    userGroups?: number;
+    auditReports?: number;
     accessPolicies: number;
     templates: number;
     hasActiveDirectory: boolean;

@@ -37,7 +37,7 @@ export const DEFAULT_LOCAL_GROUPS: LocalGroup[] = [
   {
     id: 'group-admin',
     name: 'مدیران ارشد سیستم (Administrators)',
-    description: 'دسترسی کامل و تام به تمام تجهیزات، رایت مموری و تنظیمات امنیتی',
+    description: 'دسترسی کامل به تنظیمات، کاربران، کنترل دسترسی (RBAC)، بکاپ و لاگ‌های ممیزی',
     color: 'indigo',
     memberUserIds: ['admin'],
     createdAt: '2026-03-01 08:00:00',
@@ -45,33 +45,13 @@ export const DEFAULT_LOCAL_GROUPS: LocalGroup[] = [
     isBuiltin: true,
   },
   {
-    id: 'group-helpdesk-ops',
-    name: 'تیم هلپ‌دسک و پشتیبانی کاربر (Helpdesk Operators)',
-    description: 'مدیریت پورت‌های کلاینت، تغییر ویلن‌ها، نام‌گذاری پورت و پورت‌سکیوریتی',
+    id: 'group-readonly',
+    name: 'ناظران و ممیزان (Auditors)',
+    description: 'مشاهده مرکز ممیزی، لاگ‌ها و مرکز پیام بدون دسترسی به تنظیمات سیستمی',
     color: 'amber',
-    memberUserIds: ['helpdesk_local'],
-    createdAt: '2026-03-01 08:30:00',
-    updatedAt: '2026-03-09 14:00:00',
-    isBuiltin: false,
-  },
-  {
-    id: 'group-noc',
-    name: 'مرکز عملیات شبکه (NOC Monitoring)',
-    description: 'پایش مستمر وضعیت ترافیک، هشدارها، تلمتری و اسکنر همسایگی (Read-Only)',
-    color: 'cyan',
-    memberUserIds: ['noc_local'],
+    memberUserIds: [],
     createdAt: '2026-03-02 09:15:00',
     updatedAt: '2026-03-09 14:30:00',
-    isBuiltin: false,
-  },
-  {
-    id: 'group-field',
-    name: 'تکنسین‌های میدانی (Field Technicians)',
-    description: 'کارشناسان اعزام در محل جهت کابل‌کشی، بررسی پورت‌های فیزیکی و ریست سوئیچ',
-    color: 'emerald',
-    memberUserIds: ['field_tech'],
-    createdAt: '2026-03-03 10:00:00',
-    updatedAt: '2026-03-09 15:00:00',
     isBuiltin: false,
   },
 ];
@@ -152,449 +132,50 @@ export const DEFAULT_AD_CONFIG: ActiveDirectoryConfig = {
 // Initial Seed: Granular Access Policies (RBAC)
 export const DEFAULT_ACCESS_POLICIES: AccessPolicy[] = [
   {
-    id: 'policy-helpdesk',
-    name: 'سطح دسترسی تیم هلپ‌دسک (Helpdesk Operator Policy)',
-    description: 'دسترسی محدود به سوئیچ‌های گروه هلپ‌دسک جهت تغییر ویلن، دیسکریپشن و بازنشانی پورت‌ها بدون دسترسی به کنسول CLI یا خاموش کردن پورت‌های حساس',
-    isBuiltin: true,
-    priority: 10,
-    subjectType: 'ad_group',
-    subjectId: 'CN=Helpdesk-Admins,OU=SecurityGroups,DC=corp,DC=internal',
-    subjectName: 'Helpdesk-Admins (اکتیو دایرکتوری)',
-    targetScope: 'groups',
-    targetGroupIds: ['group-helpdesk'],
-    targetDeviceIds: [],
-    // Page Access
-    canViewHomeDashboard: true,
-    canViewDashboard: true,
-    canViewTopology: true,
-    canViewDevices: true,
-    canViewPorts: true,
-    canViewScanner: false,
-    canViewTemplates: false,
-    canViewSettings: false,
-    canViewServers: false,
-    canViewLogs: false,
-    canCheckUpdate: false,
-    canPerformUpdate: false,
-    // Device & Port Actions (Cisco)
-    terminalAccess: 'none',            // No CLI access
-    canToggleAdminStatus: false,        // Cannot shutdown core ports
-    canChangeVlan: true,                // CAN assign VLAN
-    canEditDescription: true,           // CAN edit port description
-    canTogglePortSecurity: true,        // CAN inspect/enable port security
-    canWriteMemory: false,              // Cannot write NVRAM
-    // MikroTik RouterOS
-    mikrotikTerminalAccess: 'none',
-    canMikrotikToggleInterface: false,
-    canMikrotikBridgeVlan: true,
-    canMikrotikComment: true,
-    canMikrotikIpPool: false,
-    canMikrotikFirewall: false,
-    canMikrotikBackup: false,
-    canMikrotikSafeMode: true,
-    // Generic & Linux
-    genericTerminalAccess: 'none',
-    canGenericToggleLink: false,
-    canGenericDiagnostics: true,
-    canGenericConfigBackup: false,
-    // Global
-    canManageDevices: false,            // Cannot add/delete switch
-    canApplyTemplates: false,           // Cannot push CLI templates
-    canBatchOperate: false,             // Cannot execute mass bulk edits
-    canExportBackup: false,             // Cannot export backup
-    canImportBackup: false,             // Cannot import backup
-    canExportSchematic: false,          // Cannot export visual schematic HTML
-    // Licenses & Contracts RBAC
-    canViewLicenses: true,
-    canManageLicenses: false,
-    canDeleteLicenses: false,
-    canViewContracts: true,
-    canManageContracts: false,
-    canDeleteContracts: false,
-    canViewSslCertificates: false,
-    canManageSslCertificates: false,
-    canAddSslCertificates: false,
-    canEditSslCertificates: false,
-    canDeleteSslCertificates: false,
-    canCheckSslCertificates: false,
-    targetSslScope: 'all',
-    targetSslIds: [],
-    // HelpDesk RBAC
-    canViewHelpdesk: true,
-    canViewHelpdeskUsers: true,
-    canViewHelpdeskGroups: true,
-    canViewHelpdeskAdReport: true,
-    canViewHelpdeskAdAudit: true,
-    canViewHelpdeskAdInvestigator: true,
-    canViewHelpdeskAdGpo: true,
-    canViewHelpdeskAdComputers: true,
-    canViewHelpdeskAdGroupChanges: true,
-    canViewHelpdeskSwitchLocator: true,
-    canViewHelpdeskFortigate: true,
-    canViewHelpdeskFortigateMonitor: true,
-    canExportHelpdeskFortigateReports: false,
-    canViewManageEngineSdp: true,
-    canViewManageEngineAssets: true,
-    canManageManageEngineSdpTickets: true,
-    canViewVoipImagicle: true,
-    canExportVoipImagicleReports: false,
-    canRunHelpdeskDiagnostics: true,
-    canExecuteHelpdeskActions: true,
-    canViewHelpdeskEventViewer: true,
-    canTerminateHelpdeskProcesses: true,
-    canCleanHelpdeskTemp: true,
-    canRunHelpdeskGpupdate: true,
-    canRunHelpdeskSystemRepair: true,
-    canInspectHelpdeskDomainUsers: true,
-    canUnlockHelpdeskDomainUsers: true,
-    canPowerControlHelpdeskEndpoints: false,
-    canManageHelpdeskExceptions: false,
-    canSendHelpdeskMessage: false,
-    canViewAllHelpdeskHistory: false,
-    canViewHelpdeskBrowserHistory: false,
-    canViewHelpdeskCredentials: true,
-    canManageHelpdeskCredentials: true,
-    canExecuteHelpdeskCommands: false,
-    canInstallHelpdeskSoftware: true,
-    canManageHelpdeskCertificates: true,
-    canViewHelpdeskHealthTab: true,
-    canViewHelpdeskLoginsTab: true,
-    canViewHelpdeskDisksSharesTab: true,
-    canViewHelpdeskUserProfilesTab: true,
-    canViewHelpdeskHardwareTab: true,
-    canViewHelpdeskNetworkTab: true,
-    canViewHelpdeskSwitchPortTab: true,
-    canViewHelpdeskPrintersTab: true,
-    canViewHelpdeskProgramsTab: true,
-    canViewHelpdeskRegionFontsTab: true,
-    canViewHelpdeskSecurityAvTab: true,
-    canViewHelpdeskCertificatesTab: true,
-    canViewHelpdeskBrowserManageTab: true,
-    canViewHelpdeskMaintenanceTab: true,
-    canViewHelpdeskBatteryTab: true,
-    canViewHelpdeskServicesStartupTab: true,
-    canViewHelpdeskDiagnosticsTab: true,
-    canViewHelpdeskUpdatesTab: true,
-    canViewHelpdeskHistoryTab: true,
-    targetHelpdeskIpScope: 'all',
-    allowedHelpdeskIps: [],
-    blockedHelpdeskIps: [],
-    targetHelpdeskAdScope: 'all',
-    allowedHelpdeskAdGroups: [],
-    allowedHelpdeskAdUsers: [],
-    blockedHelpdeskAdUsers: [],
-    blockedHelpdeskAdGroups: [],
-    blockedHelpdeskLocalUsers: [],
-    // Communications & Approvals RBAC
-    canViewCommunications: true,
-    canSendCommunications: true,
-    canSendAnnouncements: false,
-    canApproveActions: false,
-    // Session Recording RBAC
-    canViewSessionRecordings: false,
-    canPlaybackSessionRecordings: false,
-    canDownloadSessionRecordings: false,
-    canDeleteSessionRecordings: false,
-    canManageSessionRecordingLegalHold: false,
-    canManageSessionRecordingSettings: false,
-  },
-  {
-    id: 'policy-noc-observer',
-    name: 'تیم پایش و مانیتورینگ NOC (Read-Only Observer)',
-    description: 'دسترسی فقط خواندنی به تمام تجهیزات، توپولوژی، تلمتری پورت‌ها و اسکنر همسایگی همراه با دسترسی کنسول فقط خواندنی',
-    isBuiltin: true,
-    priority: 20,
-    subjectType: 'ad_group',
-    subjectId: 'CN=NOC-Monitoring,OU=SecurityGroups,DC=corp,DC=internal',
-    subjectName: 'NOC-Monitoring (اکتیو دایرکتوری)',
-    targetScope: 'all',
-    targetGroupIds: [],
-    targetDeviceIds: [],
-    // Page Access
-    canViewHomeDashboard: true,
-    canViewDashboard: true,
-    canViewTopology: true,
-    canViewDevices: true,
-    canViewPorts: true,
-    canViewScanner: true,
-    canViewTemplates: true,
-    canViewSettings: false,
-    canViewServers: true,
-    canViewLogs: true,
-    canCheckUpdate: false,
-    canPerformUpdate: false,
-    // Device & Port Actions (Cisco)
-    terminalAccess: 'view_only',        // View logs only
-    canToggleAdminStatus: false,
-    canChangeVlan: false,
-    canEditDescription: false,
-    canTogglePortSecurity: false,
-    canWriteMemory: false,
-    // MikroTik RouterOS
-    mikrotikTerminalAccess: 'view_only',
-    canMikrotikToggleInterface: false,
-    canMikrotikBridgeVlan: false,
-    canMikrotikComment: false,
-    canMikrotikIpPool: false,
-    canMikrotikFirewall: false,
-    canMikrotikBackup: false,
-    canMikrotikSafeMode: false,
-    // Generic & Linux
-    genericTerminalAccess: 'view_only',
-    canGenericToggleLink: false,
-    canGenericDiagnostics: true,
-    canGenericConfigBackup: false,
-    // Global
-    canManageDevices: false,
-    canApplyTemplates: false,
-    canBatchOperate: false,
-    canExportBackup: false,
-    canImportBackup: false,
-    canExportSchematic: false,
-    // Licenses & Contracts RBAC
-    canViewLicenses: true,
-    canManageLicenses: false,
-    canDeleteLicenses: false,
-    canViewContracts: true,
-    canManageContracts: false,
-    canDeleteContracts: false,
-    canViewSslCertificates: true,
-    canManageSslCertificates: false,
-    canAddSslCertificates: false,
-    canEditSslCertificates: false,
-    canDeleteSslCertificates: false,
-    canCheckSslCertificates: true,
-    targetSslScope: 'all',
-    targetSslIds: [],
-    // HelpDesk RBAC (Read-Only for NOC Observer)
-    canViewHelpdesk: true,
-    canViewHelpdeskUsers: false,
-    canViewHelpdeskGroups: false,
-    canViewHelpdeskAdReport: false,
-    canViewHelpdeskAdAudit: false,
-    canViewHelpdeskAdInvestigator: false,
-    canViewHelpdeskAdGpo: false,
-    canViewHelpdeskAdComputers: false,
-    canViewHelpdeskAdGroupChanges: false,
-    canViewHelpdeskSwitchLocator: false,
-    canViewHelpdeskFortigate: false,
-    canViewHelpdeskFortigateMonitor: false,
-    canExportHelpdeskFortigateReports: false,
-    canViewManageEngineSdp: false,
-    canViewManageEngineAssets: false,
-    canManageManageEngineSdpTickets: false,
-    canViewVoipImagicle: false,
-    canExportVoipImagicleReports: false,
-    canRunHelpdeskDiagnostics: true,
-    canExecuteHelpdeskActions: false,
-    canViewHelpdeskEventViewer: true,
-    canTerminateHelpdeskProcesses: false,
-    canCleanHelpdeskTemp: false,
-    canRunHelpdeskGpupdate: false,
-    canRunHelpdeskSystemRepair: false,
-    canInspectHelpdeskDomainUsers: false,
-    canUnlockHelpdeskDomainUsers: false,
-    canPowerControlHelpdeskEndpoints: false,
-    canManageHelpdeskExceptions: false,
-    canSendHelpdeskMessage: false,
-    canViewAllHelpdeskHistory: false,
-    canViewHelpdeskBrowserHistory: false,
-    canViewHelpdeskCredentials: false,
-    canManageHelpdeskCredentials: false,
-    canExecuteHelpdeskCommands: false,
-    canInstallHelpdeskSoftware: false,
-    canManageHelpdeskCertificates: false,
-    canViewHelpdeskHealthTab: true,
-    canViewHelpdeskLoginsTab: true,
-    canViewHelpdeskDisksSharesTab: true,
-    canViewHelpdeskUserProfilesTab: true,
-    canViewHelpdeskHardwareTab: true,
-    canViewHelpdeskNetworkTab: true,
-    canViewHelpdeskSwitchPortTab: true,
-    canViewHelpdeskPrintersTab: true,
-    canViewHelpdeskProgramsTab: true,
-    canViewHelpdeskRegionFontsTab: true,
-    canViewHelpdeskSecurityAvTab: true,
-    canViewHelpdeskCertificatesTab: true,
-    canViewHelpdeskBrowserManageTab: true,
-    canViewHelpdeskMaintenanceTab: true,
-    canViewHelpdeskBatteryTab: true,
-    canViewHelpdeskServicesStartupTab: true,
-    canViewHelpdeskDiagnosticsTab: true,
-    canViewHelpdeskUpdatesTab: true,
-    canViewHelpdeskHistoryTab: true,
-    targetHelpdeskIpScope: 'all',
-    allowedHelpdeskIps: [],
-    blockedHelpdeskIps: [],
-    targetHelpdeskAdScope: 'all',
-    allowedHelpdeskAdGroups: [],
-    allowedHelpdeskAdUsers: [],
-    blockedHelpdeskAdUsers: [],
-    blockedHelpdeskAdGroups: [],
-    blockedHelpdeskLocalUsers: [],
-    // Communications & Approvals RBAC
-    canViewCommunications: true,
-    canSendCommunications: false,
-    canSendAnnouncements: false,
-    canApproveActions: false,
-    // Session Recording RBAC
-    canViewSessionRecordings: false,
-    canPlaybackSessionRecordings: false,
-    canDownloadSessionRecordings: false,
-    canDeleteSessionRecordings: false,
-    canManageSessionRecordingLegalHold: false,
-    canManageSessionRecordingSettings: false,
-  },
-  {
     id: 'policy-super-admin',
-    name: 'مدیر ارشد زیرساخت شبکه (Super Administrator)',
-    description: 'دسترسی نامحدود به تمامی تجهیزات، کنسول‌های تعاملی SSH، رایت مموری، اعمال تمپلیت و تنظیمات امنیتی',
+    name: 'مدیر ارشد سیستم (Super Administrator)',
+    description: 'دسترسی کامل به تمامی صفحات، تنظیمات، مرکز ممیزی، بکاپ، به‌روزرسانی و مدیریت کاربران BasePanel',
     isBuiltin: true,
     priority: 100,
     subjectType: 'local_user',
     subjectId: 'admin',
-    subjectName: 'مدیر اصلی سیستم (Local Admin / NetOps)',
+    subjectName: 'Super Administrator',
     targetScope: 'all',
     targetGroupIds: [],
     targetDeviceIds: [],
-    // Page Access
-    canViewHomeDashboard: true,
-    canViewDashboard: true,
-    canViewTopology: true,
-    canViewDevices: true,
-    canViewPorts: true,
-    canViewScanner: true,
-    canViewTemplates: true,
-    canViewSettings: true,
-    canViewServers: true,
     canViewLogs: true,
+    canViewSettings: true,
     canCheckUpdate: true,
     canPerformUpdate: true,
-    // Device & Port Actions (Cisco)
-    terminalAccess: 'full',
-    canToggleAdminStatus: true,
-    canChangeVlan: true,
-    canEditDescription: true,
-    canTogglePortSecurity: true,
-    canWriteMemory: true,
-    // MikroTik RouterOS
-    mikrotikTerminalAccess: 'full',
-    canMikrotikToggleInterface: true,
-    canMikrotikBridgeVlan: true,
-    canMikrotikComment: true,
-    canMikrotikIpPool: true,
-    canMikrotikFirewall: true,
-    canMikrotikBackup: true,
-    canMikrotikSafeMode: true,
-    // Generic & Linux
-    genericTerminalAccess: 'full',
-    canGenericToggleLink: true,
-    canGenericDiagnostics: true,
-    canGenericConfigBackup: true,
-    // Global
-    canManageDevices: true,
-    canApplyTemplates: true,
-    canBatchOperate: true,
     canExportBackup: true,
     canImportBackup: true,
-    canExportDevices: true,
-    canImportDevices: true,
-    canExportServers: true,
-    canImportServers: true,
-    canExportSchematic: true,
-    // Licenses & Contracts RBAC
-    canViewLicenses: true,
-    canManageLicenses: true,
-    canDeleteLicenses: true,
-    canViewContracts: true,
-    canManageContracts: true,
-    canDeleteContracts: true,
-    canViewSslCertificates: true,
-    canManageSslCertificates: true,
-    canAddSslCertificates: true,
-    canEditSslCertificates: true,
-    canDeleteSslCertificates: true,
-    canCheckSslCertificates: true,
-    targetSslScope: 'all',
-    targetSslIds: [],
-    // HelpDesk RBAC
-    canViewHelpdesk: true,
-    canViewHelpdeskUsers: true,
-    canViewHelpdeskGroups: true,
-    canViewHelpdeskAdReport: true,
-    canViewHelpdeskAdAudit: true,
-    canViewHelpdeskAdInvestigator: true,
-    canViewHelpdeskAdGpo: true,
-    canViewHelpdeskAdComputers: true,
-    canViewHelpdeskAdGroupChanges: true,
-    canViewHelpdeskSwitchLocator: true,
-    canViewHelpdeskFortigate: true,
-    canViewHelpdeskFortigateMonitor: true,
-    canExportHelpdeskFortigateReports: true,
-    canViewManageEngineSdp: true,
-    canViewManageEngineAssets: true,
-    canManageManageEngineSdpTickets: true,
-    canViewVoipImagicle: true,
-    canExportVoipImagicleReports: true,
-    canRunHelpdeskDiagnostics: true,
-    canExecuteHelpdeskActions: true,
-    canViewHelpdeskEventViewer: true,
-    canTerminateHelpdeskProcesses: true,
-    canCleanHelpdeskTemp: true,
-    canRunHelpdeskGpupdate: true,
-    canRunHelpdeskSystemRepair: true,
-    canInspectHelpdeskDomainUsers: true,
-    canUnlockHelpdeskDomainUsers: true,
-    canPowerControlHelpdeskEndpoints: true,
-    canManageHelpdeskExceptions: true,
-    canSendHelpdeskMessage: true,
-    canViewAllHelpdeskHistory: true,
-    canViewHelpdeskBrowserHistory: true,
-    canViewHelpdeskCredentials: true,
-    canManageHelpdeskCredentials: true,
-    canExecuteHelpdeskCommands: true,
-    canInstallHelpdeskSoftware: true,
-    canManageHelpdeskCertificates: true,
-    canViewHelpdeskHealthTab: true,
-    canViewHelpdeskLoginsTab: true,
-    canViewHelpdeskDisksSharesTab: true,
-    canViewHelpdeskUserProfilesTab: true,
-    canViewHelpdeskHardwareTab: true,
-    canViewHelpdeskNetworkTab: true,
-    canViewHelpdeskSwitchPortTab: true,
-    canViewHelpdeskPrintersTab: true,
-    canViewHelpdeskProgramsTab: true,
-    canViewHelpdeskRegionFontsTab: true,
-    canViewHelpdeskSecurityAvTab: true,
-    canViewHelpdeskCertificatesTab: true,
-    canViewHelpdeskBrowserManageTab: true,
-    canViewHelpdeskMaintenanceTab: true,
-    canViewHelpdeskBatteryTab: true,
-    canViewHelpdeskServicesStartupTab: true,
-    canViewHelpdeskDiagnosticsTab: true,
-    canViewHelpdeskUpdatesTab: true,
-    canViewHelpdeskHistoryTab: true,
-    targetHelpdeskIpScope: 'all',
-    allowedHelpdeskIps: [],
-    blockedHelpdeskIps: [],
-    targetHelpdeskAdScope: 'all',
-    allowedHelpdeskAdGroups: [],
-    allowedHelpdeskAdUsers: [],
-    blockedHelpdeskAdUsers: [],
-    blockedHelpdeskAdGroups: [],
-    blockedHelpdeskLocalUsers: [],
-    // Communications & Approvals RBAC
-    canViewCommunications: true,
     canSendCommunications: true,
     canSendAnnouncements: true,
     canApproveActions: true,
-    // Session Recording RBAC
-    canViewSessionRecordings: true,
-    canPlaybackSessionRecordings: true,
-    canDownloadSessionRecordings: true,
-    canDeleteSessionRecordings: true,
-    canManageSessionRecordingLegalHold: true,
-    canManageSessionRecordingSettings: true,
+    approvalWorkflowStages: [],
+  },
+  {
+    id: 'policy-auditor',
+    name: 'ناظر و ممیز سیستم (Read-Only Auditor)',
+    description: 'دسترسی مشاهده مرکز ممیزی، لاگ‌ها و دریافت پیام‌ها بدون امکان تغییر تنظیمات یا اجرای عملیات حساس',
+    isBuiltin: true,
+    priority: 20,
+    subjectType: 'local_group',
+    subjectId: 'group-readonly',
+    subjectName: 'ناظران و ممیزان (Auditors)',
+    targetScope: 'all',
+    targetGroupIds: [],
+    targetDeviceIds: [],
+    canViewLogs: true,
+    canViewSettings: false,
+    canCheckUpdate: false,
+    canPerformUpdate: false,
+    canExportBackup: false,
+    canImportBackup: false,
+    canSendCommunications: true,
+    canSendAnnouncements: false,
+    canApproveActions: false,
+    approvalWorkflowStages: [],
   },
 ];
 
@@ -1753,7 +1334,7 @@ export function getEffectiveUserPolicy(
 
 export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, user?: any): boolean {
   if (!policy && !user) {
-    if (tabId.startsWith('settings') || tabId === 'system') return false;
+    if (tabId.startsWith('settings') || tabId === 'system' || tabId === 'general-settings') return false;
     return true;
   }
 
@@ -1769,157 +1350,12 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
   if (isSuperAdmin) return true;
 
   switch (tabId) {
-    case 'home':
-      return policy?.canViewHomeDashboard !== undefined ? Boolean(policy.canViewHomeDashboard) : true;
-    case 'dashboard':
-      return Boolean(policy?.canViewDashboard);
-    case 'schematic':
-      return Boolean(policy?.canViewTopology);
-    case 'devices':
-      return Boolean(policy?.canViewDevices);
-    case 'templates':
-      return Boolean(policy?.canViewTemplates);
-    case 'remote-servers':
-    case 'remote-linux':
-    case 'remote-windows':
-    case 'remote-tags':
-      return policy?.canViewServers !== undefined ? Boolean(policy?.canViewServers) : Boolean(policy?.canViewDevices);
-    case 'ports':
-      return Boolean(policy?.canViewPorts);
-    case 'scanner':
-      return Boolean(policy?.canViewScanner);
     case 'logs':
-      return (
-        (policy?.canViewLogs !== undefined ? Boolean(policy?.canViewLogs) : false) ||
-        canUserViewSessionRecordings(user, policy)
-      );
-    case 'licenses-contracts':
-    case 'licenses':
-      return policy?.canViewLicenses !== undefined ? Boolean(policy?.canViewLicenses) : true;
-    case 'contracts':
-      return policy?.canViewContracts !== undefined ? Boolean(policy?.canViewContracts) : true;
-    case 'ssl-certificates':
-      return policy?.canViewSslCertificates !== undefined ? Boolean(policy?.canViewSslCertificates) : true;
-    case 'helpdesk':
-      return (policy?.canViewHelpdesk !== undefined ? Boolean(policy?.canViewHelpdesk) : false) || isUserDomainAdmin(user);
-    case 'helpdesk-users':
-      return (
-        (policy?.canViewHelpdeskUsers !== undefined
-          ? Boolean(policy.canViewHelpdeskUsers)
-          : Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-groups':
-      return (
-        (policy?.canViewHelpdeskGroups !== undefined
-          ? Boolean(policy.canViewHelpdeskGroups)
-          : Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-ad-report':
-      return (
-        (policy?.canViewHelpdeskAdReport !== undefined
-          ? Boolean(policy.canViewHelpdeskAdReport)
-          : Boolean(policy?.canViewHelpdeskUsers) ||
-            Boolean(policy?.canViewHelpdeskGroups) ||
-            Boolean(policy?.canViewHelpdeskAdAudit) ||
-            (Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers))) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-ad-audit':
-      return (
-        (policy?.canViewHelpdeskAdAudit !== undefined
-          ? Boolean(policy.canViewHelpdeskAdAudit)
-          : Boolean(policy?.canViewHelpdeskUsers) ||
-            Boolean(policy?.canViewHelpdeskGroups) ||
-            (Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers))) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-ad-investigator':
-      return (
-        (policy?.canViewHelpdeskAdInvestigator !== undefined
-          ? Boolean(policy.canViewHelpdeskAdInvestigator)
-          : Boolean(policy?.canViewHelpdeskAdAudit) ||
-            Boolean(policy?.canViewHelpdeskUsers) ||
-            Boolean(policy?.canViewHelpdeskGroups) ||
-            (Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers))) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-ad-gpo':
-      return (
-        (policy?.canViewHelpdeskAdGpo !== undefined
-          ? Boolean(policy.canViewHelpdeskAdGpo)
-          : Boolean(policy?.canViewHelpdeskAdAudit) ||
-            Boolean(policy?.canViewHelpdeskUsers) ||
-            Boolean(policy?.canViewHelpdeskGroups) ||
-            (Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers))) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-ad-computers':
-      return (
-        (policy?.canViewHelpdeskAdComputers !== undefined
-          ? Boolean(policy.canViewHelpdeskAdComputers)
-          : Boolean(policy?.canViewHelpdeskAdAudit) ||
-            Boolean(policy?.canViewHelpdeskUsers) ||
-            Boolean(policy?.canViewHelpdeskGroups) ||
-            (Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canInspectHelpdeskDomainUsers))) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-switch-locator':
-      return (
-        (policy?.canViewHelpdeskSwitchLocator !== undefined
-          ? Boolean(policy.canViewHelpdeskSwitchLocator)
-          : Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canRunHelpdeskDiagnostics)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-fortigate':
-      return (
-        (policy?.canViewHelpdeskFortigate !== undefined
-          ? Boolean(policy.canViewHelpdeskFortigate)
-          : Boolean(policy?.canViewHelpdesk) && Boolean(policy?.canRunHelpdeskDiagnostics)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'helpdesk-fortigate-monitor':
-      return (
-        (policy?.canViewHelpdeskFortigateMonitor !== undefined
-          ? Boolean(policy.canViewHelpdeskFortigateMonitor)
-          : Boolean(policy?.canViewHelpdeskFortigate)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'manageengine-sdp':
-    case 'manageengine-sdp-reports':
-      return (
-        (policy?.canViewManageEngineSdp !== undefined
-          ? Boolean(policy.canViewManageEngineSdp)
-          : Boolean(policy?.canViewHelpdesk) ||
-            Boolean(policy?.canViewHelpdeskFortigate) ||
-            Boolean(policy?.canViewHelpdeskUsers)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'manageengine-assets':
-      return (
-        (policy?.canViewManageEngineAssets !== undefined
-          ? Boolean(policy.canViewManageEngineAssets)
-          : policy?.canViewManageEngineSdp !== undefined
-          ? Boolean(policy.canViewManageEngineSdp)
-          : Boolean(policy?.canViewHelpdesk) ||
-            Boolean(policy?.canViewHelpdeskFortigate) ||
-            Boolean(policy?.canViewHelpdeskUsers)) ||
-        isUserDomainAdmin(user)
-      );
-    case 'voip-imagicle':
-      return (
-        (policy?.canViewVoipImagicle !== undefined
-          ? Boolean(policy.canViewVoipImagicle)
-          : false) ||
-        isUserDomainAdmin(user)
-      );
+      return policy?.canViewLogs !== undefined ? Boolean(policy.canViewLogs) : false;
     case 'communications':
-      return policy?.canViewCommunications !== undefined ? Boolean(policy?.canViewCommunications) : true;
+      return policy?.canViewCommunications !== undefined ? Boolean(policy.canViewCommunications) : true;
     case 'profile-security':
       return true;
-    case 'settings-session-recording':
-      return canUserManageSessionRecordingSettings(user, policy);
     case 'settings':
     case 'general-settings':
     case 'settings-services':
@@ -1932,10 +1368,10 @@ export function isTabAllowed(tabId: string, policy?: AccessPolicy | any | null, 
     case 'settings-backup':
     case 'settings-log-retention':
     case 'settings-email':
-      // STRICT RBAC RULE: Settings menu and all its sub-menu items are exclusively reserved for Super Admin!
+    case 'settings-alerts':
       return false;
     default:
-      return true;
+      return false;
   }
 }
 
