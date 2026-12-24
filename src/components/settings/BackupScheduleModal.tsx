@@ -276,14 +276,14 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                   infoWhyEn="Displayed in backup archives, audit logs, and schedule overviews."
                   infoWhyFa="در تاریخچه آرشیوها، لاگ‌های ممیزی و جدول زمانبندی نمایش داده می‌شود."
                   infoExampleEn="Daily Midnight Full DR Backup"
-                  infoExampleFa="بکاپ جامع شبانه سرورها و دیتابیس"
+                  infoExampleFa="بکاپ جامع روزانه کاربران و تنظیمات BasePanel"
                 />
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={isEn ? 'e.g. Daily Core Network Backup' : 'مثال: بکاپ جامع روزانه سرورها و شبکه'}
+                placeholder={isEn ? 'e.g. Daily BasePanel Backup' : 'مثال: بکاپ جامع روزانه BasePanel'}
                 required
                 className={`w-full px-3.5 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-cyan-500 ${
                   isLightMode
@@ -335,7 +335,7 @@ export const BackupScheduleModal: React.FC<BackupScheduleModalProps> = ({
                 infoWhyEn="Ensures RPO (Recovery Point Objective) requirements are met automatically."
                 infoWhyFa="تضمین دستیابی به اهداف زمان بازیابی (RPO) بدون نیاز به مداخله دستی کاربر."
                 infoExampleEn="Daily at 02:00 (low traffic hours)"
-                infoExampleFa="روزانه در ساعت ۰۲:۰۰ بامداد (ساعات کم‌ترافیک شبکه)"
+                infoExampleFa="روزانه در ساعت ۰۲:۰۰ بامداد"
               />
             </div>
 

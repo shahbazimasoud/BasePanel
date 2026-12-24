@@ -42,7 +42,6 @@ import {
   NetworkBackupPackage,
   BackupMetadata,
   BackupAuditEntry,
-  Device,
   ScheduledBackupJob,
   ServerArchiveItem
 } from '../../types';
@@ -79,7 +78,6 @@ interface BackupPortalTabProps {
   activePolicy: AccessPolicy;
   allPolicies: AccessPolicy[];
   onSelectSimulatedPolicy: (policyId: string) => void;
-  devices: Device[];
   onRefreshData?: () => void;
   isLightMode?: boolean;
 }
@@ -91,7 +89,6 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
   activePolicy,
   allPolicies,
   onSelectSimulatedPolicy,
-  devices,
   onRefreshData,
   isLightMode = false
 }) => {
@@ -919,7 +916,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     </div>
                     <div>
                       <h3 className="font-bold text-sm">
-                        {isEn ? 'Export Network Backup Package' : 'استخراج و ایجاد پکیج پشتیبان (Export)'}
+                        {isEn ? 'Export BasePanel Backup Package' : 'استخراج و ایجاد پکیج پشتیبان (Export)'}
                       </h3>
                       <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
                         {isEn
@@ -998,8 +995,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       </div>
                       <div className="text-[10px] text-slate-400">
                         {isEn
-                          ? 'Strips AD bind password, SSH credentials, and SNMP strings for auditing compliance.'
-                          : 'حذف رمز عبور بایند AD، کلمات عبور SSH تجهیزات و SNMP قبل از خروجی.'}
+                          ? 'Strips AD/LDAP bind passwords and sensitive integration secrets before export.'
+                          : 'حذف رمز عبور بایند AD/LDAP و کلیدهای حساس سامانه قبل از خروجی.'}
                       </div>
                     </div>
                   </label>
@@ -1057,7 +1054,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     <label className="block text-[11px] mb-1 font-semibold">{isEn ? 'Backup Memo / Tag (Optional):' : 'یادداشت یا برچسب اختیاری:'}</label>
                     <input
                       type="text"
-                      placeholder={isEn ? 'e.g. Pre-upgrade snapshot' : 'مثال: بکاپ قبل از تغییر توپولوژی کور'}
+                      placeholder={isEn ? 'e.g. Pre-upgrade snapshot' : 'مثال: بکاپ قبل از به‌روزرسانی پنل'}
                       value={customNote}
                       onChange={(e) => setCustomNote(e.target.value)}
                       className={`w-full px-3 py-1.5 rounded-lg text-xs border focus:outline-none ${
@@ -1098,8 +1095,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       <span>
                         {canExport
                           ? isEn
-                            ? 'Download Network Backup Package'
-                            : 'تولید و دانلود فایل پشتیبان شبکه'
+                            ? 'Download BasePanel Backup Package'
+                            : 'تولید و دانلود فایل پشتیبان BasePanel'
                           : isEn
                           ? 'Export Locked (RBAC Restricted)'
                           : 'قفل امنیتی: نیازمند مجوز Export در پالیسی'}
@@ -1124,7 +1121,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                     </div>
                     <div>
                       <h3 className="font-bold text-sm">
-                        {isEn ? 'Import & Restore Network Data' : 'بازیابی و ایمپورت اطلاعات شبکه (Restore)'}
+                        {isEn ? 'Import & Restore BasePanel Data' : 'بازیابی و ایمپورت اطلاعات BasePanel (Restore)'}
                       </h3>
                       <p className={`text-[11px] ${isLightMode ? 'text-slate-500' : 'text-slate-400'}`}>
                         {isEn
@@ -1180,8 +1177,8 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                       {selectedFile
                         ? `${(selectedFile.size / 1024).toFixed(1)} KB - آماده برای بازرسی امنیتی`
                         : isEn
-                        ? 'Supported formats: NetTopology Disaster Recovery v1.0'
-                        : 'فرمت‌های پشتیبانی شده: پکیج‌های رسمی نت‌توپولوژی نسخه ۱.۰'}
+                        ? 'Supported formats: BasePanel Disaster Recovery JSON (.json / .enc.json)'
+                        : 'فرمت‌های پشتیبانی شده: پکیج‌های رسمی BasePanel (.json / .enc.json)'}
                     </div>
                   </div>
                 </div>
@@ -1374,7 +1371,7 @@ export const BackupPortalTab: React.FC<BackupPortalTabProps> = ({
                         {canImport
                           ? isEn
                             ? 'Execute Disaster Recovery Restore'
-                            : 'اجرای بازیابی اطلاعات شبکه (Apply Restore)'
+                            : 'اجرای بازیابی اطلاعات BasePanel (Apply Restore)'
                           : isEn
                           ? 'Restore Locked (RBAC Restricted)'
                           : 'قفل امنیتی: نیازمند مجوز Import در پالیسی'}

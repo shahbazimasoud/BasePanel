@@ -27,12 +27,6 @@ import {
   LocalUser,
   LocalGroup,
   ActiveDirectoryConfig,
-  Device,
-  DeviceGroup,
-  RemoteServer,
-  ServerGroup,
-  ContractItem,
-  LicenseItem,
 } from '../../types';
 import { useLanguage } from '../../i18n';
 import { useModalDock } from '../../context/ModalDockContext';
@@ -53,12 +47,6 @@ export interface AccessPolicyModalProps {
   liveLocalUsers?: LocalUser[];
   liveLocalGroups?: LocalGroup[];
   liveAdConfig?: ActiveDirectoryConfig;
-  devices?: Device[];
-  liveDeviceGroups?: DeviceGroup[];
-  liveServers?: RemoteServer[];
-  liveServerGroups?: ServerGroup[];
-  liveContracts?: ContractItem[];
-  liveLicenses?: LicenseItem[];
   initialTab?: PolicyModalTab;
 }
 

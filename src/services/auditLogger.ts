@@ -38,12 +38,8 @@ export function getCurrentActor(): AuditActor {
   // 1. Check if an active policy simulation is explicitly active
   try {
     const roleId = localStorage.getItem('nettopology_simulated_role_v1');
-    if (roleId === 'policy-noc-readonly') {
-      return { username: 's.karimi', role: 'NOC Operator (کارشناس پایش)', ipAddress: '192.168.10.82' };
-    } else if (roleId === 'policy-helpdesk-l2') {
-      return { username: 'a.rezaei', role: 'Helpdesk Specialist (پشتیبانی فنی)', ipAddress: '192.168.10.65' };
-    } else if (roleId === 'policy-field-tech') {
-      return { username: 'field_tech', role: 'Field Technician (تکنسین میدانی)', ipAddress: '192.168.10.110' };
+    if (roleId === 'policy-auditor') {
+      return { username: 'auditor', role: 'Read-Only Auditor (ناظر و ممیز)', ipAddress: '127.0.0.1' };
     }
   } catch (e) {
     // ignore

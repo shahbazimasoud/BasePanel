@@ -1370,11 +1370,11 @@ export function loadFallbackStore(): FallbackStore {
   if (!Array.isArray(store.access_policies) || store.access_policies.length === 0) {
     store.access_policies = DEFAULT_ACCESS_POLICIES;
   }
-  if (!Array.isArray(store.devices) || store.devices.length === 0) {
-    store.devices = loadInitialDevices();
+  if (!Array.isArray(store.devices)) {
+    store.devices = [];
   }
-  if (!Array.isArray(store.device_groups) || store.device_groups.length === 0) {
-    store.device_groups = DEFAULT_DEVICE_GROUPS;
+  if (!Array.isArray(store.device_groups)) {
+    store.device_groups = [];
   }
   if (!Array.isArray(store.custom_maps)) {
     store.custom_maps = [];
@@ -1390,8 +1390,8 @@ export function loadFallbackStore(): FallbackStore {
   if (!Array.isArray(store.device_placements)) {
     store.device_placements = [];
   }
-  if (!store.node_positions || Object.keys(store.node_positions).length === 0) {
-    store.node_positions = DEFAULT_NODE_POSITIONS;
+  if (!store.node_positions || typeof store.node_positions !== 'object') {
+    store.node_positions = {};
   }
   if (!store.ad_config) {
     store.ad_config = DEFAULT_AD_CONFIG;
@@ -1407,8 +1407,8 @@ export function loadFallbackStore(): FallbackStore {
       (s: any) => s && !['srv-web-prod01', 'srv-db-master', 'srv-ci-runner', 'srv-dc-corp01', 'srv-app-win01'].includes(s.id)
     );
   }
-  if (!Array.isArray(store.server_categories) || store.server_categories.length === 0) {
-    store.server_categories = [...DEFAULT_SERVER_CATEGORIES];
+  if (!Array.isArray(store.server_categories)) {
+    store.server_categories = [];
   }
   if (!Array.isArray(store.user_password_vault)) {
     store.user_password_vault = [];
@@ -1503,7 +1503,15 @@ export function loadFallbackStore(): FallbackStore {
     store.comms_notifications = store.comms_notifications.filter((n: any) => {
       const tab = String(n?.action_tab || '').toLowerCase();
       const ent = String(n?.linked_entity_type || '').toLowerCase();
-      return !removedTabs.has(tab) && !removedEntities.has(ent);
+      const metaCat = String(n?.metadata?.auditCategory || '').toLowerCase();
+      const metaAction = String(n?.metadata?.auditAction || '').toLowerCase();
+      return (
+        !removedTabs.has(tab) &&
+        !removedEntities.has(ent) &&
+        !removedTabs.has(metaCat) &&
+        !removedEntities.has(metaCat) &&
+        !metaAction.startsWith('helpdesk_')
+      );
     });
   }
   if (!Array.isArray(store.user_security_profiles)) {
@@ -3240,7 +3248,11 @@ export async function initDatabase(): Promise<void> {
           'contract', 'license', 'ssl_certificate', 'ssl', 'device', 'server',
           'remote_server', 'template', 'topology', 'helpdesk', 'imagicle',
           'manageengine', 'session_recording'
-        )
+        ) OR LOWER(COALESCE(metadata->>'auditCategory', '')) IN (
+          'contracts', 'licenses', 'ssl', 'devices', 'device', 'device_mgmt',
+          'servers', 'topology_network', 'remote_access', 'helpdesk',
+          'imagicle', 'manageengine', 'voip', 'assets'
+        ) OR LOWER(COALESCE(metadata->>'auditAction', '')) LIKE 'helpdesk_%'
       `).catch(() => {});
       await client.query(`
         DELETE FROM scheduled_backup_jobs
@@ -3248,7 +3260,11 @@ export async function initDatabase(): Promise<void> {
       `).catch(() => {});
       await client.query(`
         DELETE FROM access_policies
-        WHERE id IN ('policy-helpdesk', 'policy-noc-observer', 'policy_branch_test')
+        WHERE id IN (
+          'policy-helpdesk', 'policy-helpdesk-l2', 'policy-helpdesk-tech',
+          'policy-noc-observer', 'policy-noc-readonly', 'policy-field-tech',
+          'policy_branch_test'
+        )
       `).catch(() => {});
 
       // 28. Per-User Profile, 2FA TOTP Enrollment & Notification Preferences

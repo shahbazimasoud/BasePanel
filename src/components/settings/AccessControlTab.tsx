@@ -25,8 +25,6 @@ import {
 } from 'lucide-react';
 import {
   AccessPolicy,
-  Device,
-  DeviceGroup,
   ActiveDirectoryConfig,
   LocalUser,
   LocalGroup,
@@ -83,8 +81,6 @@ export const POLICY_COLUMN_ITEMS: {
 
 interface AccessControlTabProps {
   policies: AccessPolicy[];
-  groups: DeviceGroup[];
-  devices: Device[];
   adConfig: ActiveDirectoryConfig;
   onSavePolicies: (policies: AccessPolicy[]) => Promise<void> | void;
   activeSimulatedPolicyId: string;

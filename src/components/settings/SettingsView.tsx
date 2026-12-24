@@ -349,8 +349,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {activeTab === 'rbac' && (
           <AccessControlTab
             policies={policies}
-            groups={[]}
-            devices={[]}
             adConfig={adConfig}
             onSavePolicies={handleSavePolicies}
             activeSimulatedPolicyId={simulatedRoleId}
@@ -367,7 +365,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             activePolicy={activePolicy}
             allPolicies={policies}
             onSelectSimulatedPolicy={handleSelectSimulatedPolicy}
-            devices={[]}
             onRefreshData={onRefreshAllData}
             isLightMode={isLightMode}
           />

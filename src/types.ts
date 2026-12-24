@@ -2202,6 +2202,7 @@ export interface ServerArchiveItem {
     users: number;
     userGroups: number;
     accessPolicies: number;
+    auditReports?: number;
   };
 }
 

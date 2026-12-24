@@ -61,8 +61,8 @@ export const DEFAULT_LOCAL_USERS: LocalUser[] = [
   {
     id: 'admin',
     username: 'admin',
-    fullName: 'مدیر ارشد شبکه (Network Administrator)',
-    email: 'admin@nettopology.internal',
+    fullName: 'مدیر ارشد سیستم (System Administrator)',
+    email: 'admin@basepanel.local',
     status: 'active',
     role: 'Super Administrator',
     groupIds: ['group-admin'],
@@ -76,39 +76,8 @@ export const DEFAULT_LOCAL_USERS: LocalUser[] = [
 export const LOCAL_USERS: LocalUser[] = DEFAULT_LOCAL_USERS;
 
 
-// Initial Seed: Device Groups (Including Helpdesk as explicitly requested)
-export const DEFAULT_DEVICE_GROUPS: DeviceGroup[] = [
-  {
-    id: 'group-helpdesk',
-    name: 'هلپ دسک (Helpdesk Support)',
-    description: 'تجهیزات و سوئیچ‌های دسترسی کلاینت‌ها، تلفن‌های VoIP و استقرار روزانه تیم پشتیبانی',
-    color: 'amber',
-    icon: 'Headphones',
-    deviceIds: ['dev-dist-bldg-a', 'dev-access-bldg-b'],
-    createdAt: '2026-03-01 08:30:00',
-    updatedAt: '2026-03-09 14:20:00',
-  },
-  {
-    id: 'group-core',
-    name: 'زیرساخت هسته و دیتا سنتر (Core & DC)',
-    description: 'سوئیچ‌های لایه هسته و روتر گیت‌وی اصلی دیتاسنتر و پیوندهای ۱۰ گیگابیت فیبر',
-    color: 'indigo',
-    icon: 'Server',
-    deviceIds: ['dev-core-01', 'dev-router-gw'],
-    createdAt: '2026-03-01 08:30:00',
-    updatedAt: '2026-03-09 14:20:00',
-  },
-  {
-    id: 'group-branch',
-    name: 'شعب و لایه دسترسی بی‌سیم (Branch & Wireless)',
-    description: 'اکسس‌پوینت‌های اداری، تجهیزات وای‌فای و سوئیچ‌های ساختمانی بلوک B',
-    color: 'cyan',
-    icon: 'Wifi',
-    deviceIds: ['dev-dist-bldg-b', 'dev-ap-bldg-a'],
-    createdAt: '2026-03-02 11:00:00',
-    updatedAt: '2026-03-09 15:00:00',
-  },
-];
+// Removed legacy device groups (empty in BasePanel)
+export const DEFAULT_DEVICE_GROUPS: DeviceGroup[] = [];
 
 // Clean Initial State: Active Directory Config & Synced Objects (Authoritative in PostgreSQL)
 export const DEFAULT_AD_CONFIG: ActiveDirectoryConfig = {
